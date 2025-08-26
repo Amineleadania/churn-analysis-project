@@ -1,0 +1,2137 @@
+---
+title: "2nd Semester - Dataanalyse"
+subtitle: "May 2025"
+date: last-modified
+author:
+  - name: "Hajer Boussetta"
+  - name: "Amin El Khadir"
+  - name: "Daniel Bendtsen"
+  - name: "Peter Quan Manh"
+  - name: "Iris Catharina Skov"
+format: 
+  pdf:
+    toc: true
+    toc-title: "Indholdsfortegnelse"
+    toc-depth: 4
+    number-sections: true
+    number-depth: 4
+    geometry:
+      - top=30mm
+      - left=20mm
+      - right=20mm
+      - bottom=30mm
+abstract: |
+  This project addresses the challenge of member churn at Business Viborg by leveraging machine learning and integrated data from seven internal and external sources. Applying the CRISP-DM methodology, the project explores how predictive modeling can identify high-risk members and uncover key churn drivers—despite the absence of historical churn dates, which were pragmatically simulated.Six classification models were tested, with Random Forest (with upsampling) delivering the best results based on AUC and F1-score. A key outcome is an interactive Shiny dashboard that enables dynamic segmentation, risk profiling, and data-informed dialogue across user roles. While the use of simulated churn dates limits predictive accuracy, the project provides immediate operational value through insights and tooling. It lays the groundwork for smarter, more proactive member engagement, with clear recommendations for improving churn tracking, model iteration, and fostering a data-driven culture at Business Viborg.
+---
+# Indledning  
+I takt med at data spiller en større rolle i strategiske beslutninger, bliver det afgørende at omsætte information til handling. Business Viborg, et erhvervsråd i Viborg Kommune, arbejder for at styrke det lokale erhvervsliv gennem netværk, rådgivning og projekter. Medlemsfastholdelse er centralt, da hvert medlem bidrager til netværk og viden.
+ 
+Dette projekt har til formål at støtte Business Viborgs fastholdelsesarbejde gennem et datadrevet værktøj, der anvender machine learning til at identificere virksomheder med øget churn-risiko og forstå de bagvedliggende årsager.
+ 
+# Forretningsforståelse 
+Business Viborg er en medlemsbåren organisation med over 650 virksomheder. Den tilbyder netværk, sparring og events for at fremme vækst og innovation i kommunen. Organisationens værdi skabes gennem stærke medlemsrelationer og netværkseffekter.
+ 
+Variation i kontaktflader og ydelser skaber behov for datadrevet indsigt. Dette projekt bidrager ved at kombinere interne og eksterne data med analytiske metoder til at identificere churn-tendenser og støtte både konsulenter og ledelse i en mere målrettet indsats. 
+
+# Afgrænsning
+I dette projekt har vi valgt at afgrænse churn-begrebet til udelukkende at omfatte virksomheder, der er medlemmer af erhvervsrådet i Business Viborg. Det betyder, at vores analyse og predictive modeller ikke inkluderer øvrige relationer som fx deltagere i enkeltstående events, iværksættere uden medlemskab eller samarbejdspartnere uden formelt medlemskab.
+Denne afgrænsning er valgt for at sikre datamæssig konsistens og fokus på den medlemsgruppe, som udgør grundlaget for Business Viborgs kontinuerlige netværks- og udviklingsarbejde. Det er blandt disse virksomheder, at churn har størst strategisk betydning og direkte konsekvenser for organisationens virke og værditilbud.
+
+# Problem formulering 
+Hvordan kan Business Viborg – ved hjælp af machine learning og et samlet datasæt baseret på både interne og eksterne datakilder – identificere virksomheder med forhøjet risiko for churn blandt medlemmer af erhvervsrådet, og samtidig opnå indsigt i de væsentligste faktorer, der driver denne churn, med henblik på at styrke organisationens arbejde med medlemsfastholdelse?
+
+# Data mining problem 
+Formålet med projektet er at udvikle en prædiktiv model, der identificerer virksomheder med forhøjet churn-risiko i Business Viborgs medlemsnetværk. Ved at kombinere historiske engagementdata (fx deltagelse i events, møder og projekter) med eksterne oplysninger som branche, størrelse og geografi, søges de faktorer, der typisk går forud for churn.
+
+Problemet formuleres som en binær klassifikationsopgave, hvor modellen forudsiger, om en virksomhed churner (1) eller forbliver aktiv (0). For at undgå datalækage er især aktivitetsvariabler konstrueret med data før et fast referencepunkt.
+
+En væsentlig udfordring er fraværet af præcise churn-datoer. Derfor er churntidspunkter estimeret ud fra seneste kendte aktivitet. Den anvendte metode beskrives i afsnittet om dataforberedelse.
+
+
+# Metode 
+Projektet er struktureret efter **CRISP-DM**, en velafprøvet metode til data science-processer, som omfatter seks faser: forretningsforståelse, dataforståelse, dataforberedelse, modellering, evaluering og implementering. Denne tilgang har sikret en tæt kobling mellem forretningsmål og teknisk løsning.
+ 
+Arbejdet bygger på faglig viden fra **Machine Learning**, **Computer Science**, **Datavisualisering** og **Datajura & Etik**, og trækker på:
+
+- **ISLR 2** som teoretisk grundlag for klassifikationsmodeller,  
+- **Undervisningsmateriale** om algoritmer, GDPR og cloud-løsninger,  
+- Praktisk indsigt i **datavisualisering** og **GDPR-compliant databehandling**. 
+ 
+Denne tværfaglige tilgang har muliggjort en professionel og metodisk udvikling af et datadrevet beslutningsværktøj.
+
+# Datajuridiske overvejelser 
+I udviklingen af churn-analysen er det afgørende, at databehandlingen lever op til gældende lovgivning. Projektet er derfor planlagt og udført med udgangspunkt i EU’s databeskyttelsesforordning (GDPR), den danske databeskyttelseslov samt principper for god dataetik.
+ 
+Selvom projektet primært anvender virksomhedsdata, indgår der også personoplysninger – særligt i forbindelse med kontaktoplysninger på virksomheders repræsentanter. Særligt enkeltmandsvirksomheder er direkte omfattet af GDPR, da virksomhed og person her er sammenfaldende. Vi har derfor arbejdet ud fra principperne om dataminimering, formålsbegrænsning og pseudonymisering (jf. GDPR art. 5).
+ 
+Data er behandlet udelukkende til udvikling af modellen og under sikre tekniske og organisatoriske rammer. Dette inkluderer brug af krypterede og adgangsbegrænsede enheder, ingen tredjelandsoverførsler samt klare instruktioner om formål og adgang.
+ 
+Eksterne data er indhentet fra offentligt tilgængelige kilder som CVR-registeret via Virk API. Behandlingen er foretaget på baggrund af legitim interesse (jf. GDPR art. 6, stk. 1, litra f) og er desuden omfattet af artikel 89, da formålet er statistisk analyse.
+ 
+Business Viborgs medlemmer har de rettigheder, der fremgår af GDPR kapitel 3, herunder ret til indsigt, rettelse og sletning. Kontaktoplysninger slettes eller anonymiseres ved udmeldelse eller formålets ophør.
+ 
+Ved brug af en Shiny-app til visualisering og segmentering af churn-risiko, er Business Viborg dataansvarlig, mens udviklerne betragtes som databehandlere. Dette kræver databehandleraftaler og dokumentation for ansvar og formål.
+ 
+Desuden er der taget stilling til cybersikkerhed, hvor tiltag som kryptering, adgangskontrol, automatisk logning og tidsbegrænset opbevaring er anbefalet. Hvis modellen fremover anvendes som beslutningsstøtte, skal der sikres gennemsigtighed og mulighed for menneskelig indgriben (jf. art. 22).
+ 
+Projektet er gennemført i overensstemmelse med gældende databeskyttelsesregler. For at fastholde compliance anbefales det, at Business Viborg etablerer klare interne procedurer for anonymisering, dokumentation, sikkerhed og kommunikation – eventuelt i tråd med D-mærkets standarder for ansvarlig datahåndtering.
+
+# Datamæssige Begrænsninger 
+Før modelleringen blev datagrundlaget vurderet for svagheder. Nedenfor opsummeres de væsentligste forhold, der har påvirket analysens design:
+
+- **Ufuldstændig engagementsdata:** Aktivitet er kun registreret for udvalgte år og varierer mellem aktivitetstyper, hvilket begrænser analysen af langtidstendenser.
+- **Manglende churn-datoer:** Fraværet af præcise ophørsdatoer er en metodisk udfordring. Simulerede churn-datoer blev brugt som løsning, hvilket påvirker modellens præcision.
+- **Aktivitet før medlemskab:** Enkelte p-enheder deltog i aktiviteter før de blev medlemmer, hvilket svækker engagementvariablernes fortolkningskraft.
+- **Ingen økonomiske nøgletal:** Oplysninger om fx omsætning og resultat mangler, selvom disse kan være stærke churn-prediktorer.
+- **Data på virksomheds- fremfor p-enhedsniveau:** Nogle variable, som antal ansatte, findes kun på CVR-niveau, selvom p-enheden er analyseenheden.
+
+**Konklusion:** Den simulerede churn-dato gør, at modellen ikke kan forventes at afspejle faktiske churn-mønstre. Men som metodefundament har projektet vist, hvordan data og machine learning kan anvendes til fremtidig risikostyring – forudsat, at valide churn-data bliver tilgængelige.
+
+# Analyse
+
+## Dataforberedelse og variabelkonstruktion
+
+### Datagrundlag 
+Churn-analysen er baseret på en kombination af interne og eksterne datakilder. De interne data stammer fra Business Viborgs egne systemer og afspejler interaktioner med virksomheder over tid. De eksterne data er hentet via CVR-registeret gennem Virkdata.dk’s API og bidrager med aktuel information om virksomheders status, størrelse og lokation.
+
+#### Interne datakilder 
+De interne datakilder omfatter stamdata som CVR- og P-nummer, virksomhedsstatus, branche og reklamebeskyttelse samt engagementdata fra events, møder og projekter. Disse datasæt gør det muligt at måle engagement, recency og tilknytningsmønstre. 
+
+```{r}
+#| label: setup packages
+#| include: false
+#| warning: false
+#| eval: true
+pacman::p_load(
+  readr, tidyverse, tidyr, dplyr, ggthemes, ggridges, skimr, stringr, eurostat, lubridate,
+  tidygeocoder, geosphere, janitor, vroom, arrow, readxl, writexl, googlesheets4, geodist, 
+  recipes, RSQLite, stringi, tidymodels, caret, palmerpenguins, nycflights13, Lahman, 
+  babynames, gapminder, tinytex, rvest, httr, purrr, yardstick, jsonlite, rlist, rjson, 
+  rjstat, future, Rcrawler, ggplot, hrbrthemes, knitr, vip, glmnet, discrim, themis, 
+  hms, leaps, car,ggcorrplot,patchwork
+)
+```
+
+```{r}
+#| label: Interne datakilder
+#| include: false
+#| warning: false
+#| eval: true
+
+all_companies<-readRDS("all_companies.rds")
+all_contact<-readRDS("all_contact.rds")
+events<-readRDS("events.rds")
+event_participants<-readRDS("event_participants.rds")
+old_projects<-readRDS("old_projects.rds")
+all_companies$z_companies_1_Virksomhedsstatus_1
+meetings<-readRDS("meetings.rds")
+company_contacts<-readRDS("company_contacts.rds")
+
+```
+
+#### Eksterne datakilder
+ 
+Ved hjælp af Virk API er der indhentet oplysninger om start- og ophørsdatoer, antal ansatte og by for hver virksomhed. Disse data er anvendt til at validere virksomheders status og skabe nye forklarende variable. Virksomheder med ophørsdatoer efter analysens referencepunkt blev fjernet for at sikre validitet, ligesom inkonsistenser i CVR-oplysninger blev udelukket. En lokalitetsvariabel blev skabt på baggrund af en liste over byer i Viborg Kommune.
+```{r}
+#| label: Externe datakilder
+#| include: false
+#| warning: false
+#| eval: true
+
+virkdata <- readRDS("new_virkdata_raw_list.rds") # Koden, der gør det muligt at hente disse data via API-kald, præsenteres senere, da kaldet er baseret på p-nummeret fra det datasæt, der er opbygget ud fra interne datakilder – og derfor skal den tilhørende kode naturligvis præsenteres og køres først.
+ 
+``` 
+### Datasæt - oprettelse 
+
+#### Rensing
+
+Under dataforberedelsen blev det klart, at samme CVR-nummer kan optræde flere gange, da én virksomhed kan have flere produktionsenheder (P-numre). For at kunne identificere churn på enheder, som reelt forlader Business Viborg, er analysen derfor foretaget på P-nummer-niveau.
+
+Der blev også fundet dubletter af samme P-nummer, typisk fordi virksomhedsstatus har ændret sig, eller fordi samarbejdet er blevet genoptaget. For at sikre ét entydigt datapunkt per produktionsenhed, har vi bevaret den seneste registrering og fjernet ældre forekomster.
+
+```{r}
+#| label: interne-datakilder-deduplikering
+#| include: false
+#| warning: false
+#| eval: true
+
+duplicated_cvr<- all_companies %>%
+  count(CVRix) %>%
+  filter(n > 1)
+
+duplicated_p <- all_companies %>%
+  filter(`z_companies_1_P-Nummer_1` %in% all_companies$`z_companies_1_P-Nummer_1`[duplicated(all_companies$`z_companies_1_P-Nummer_1`)])#there also
+
+all_companies <- all_companies %>%
+  group_by(`z_companies_1_P-Nummer_1`) %>%
+  filter(CompanyDateStamp == max(CompanyDateStamp, na.rm = TRUE)) %>%
+  ungroup()
+```
+Analysen tager udgangspunkt i datasættet all_companies, som indeholder stamdata om produktionsenheder i Business Viborgs netværk. Datasættet blev efterfølgende beriget med nye variable, renset og koblet med både interne og eksterne datakilder.
+```{r}
+#| label: oprettelse-af-udgangspunkt-datasæt
+#| include: false
+#| warning: false
+#| eval: true
+
+dataset <- all_companies
+
+```
+Analysen fokuserer kun på aktive produktionsenheder, da det ikke er meningsfuldt at medtage lukkede eller uafklarede enheder. Datasættet blev derfor filtreret til enheder med status “Aktiv” eller “NORMAL”, hvilket samtidig reducerede mængden af manglende data.
+```{r}
+#| label: filtrering-af-aktive-enheder
+#| include: false
+#| warning: false
+#| eval: true
+
+dataset <- dataset %>%
+  filter(z_companies_1_Virksomhedsstatus_1 %in% c("Aktiv", "NORMAL"))
+
+unique(dataset$z_companies_1_Virksomhedsstatus_1)
+
+```
+#### Oprettelse af nye variable
+- **Churn-variabel** :
+
+Churn-variablen blev oprettet ud fra feltet z_companies_121_1Erhvervsrådet_121, hvor FALSE indikerer churn (1), og TRUE angiver aktive medlemmer (0). Observationer med manglende churn-status blev fjernet for at sikre datakvaliteten.
+```{r}
+#| label: oprettelse-af-churn variabel
+#| include: false
+#| warning: false
+#| eval: true
+
+
+dataset <- dataset %>%
+  mutate(churn = if_else(
+    z_companies_121_1Erhvervsrådet_121 == FALSE,1,0 ))
+
+dataset <- dataset %>%
+  filter (!is.na(churn))
+ 
+``` 
+
+- **openness_to_outreach variabel** :
+
+Variablen openness_to_outreach er baseret på z_companies_1_Reklamebeskyttet_1 og fortolkes som en indikator for virksomhedens åbenhed over for ekstern kontakt. Ikke-reklamebeskyttede virksomheder tildeles værdien 1 (åbne), mens reklamebeskyttede får 0 (lukkede). Variablen indgår som forklarende faktor i churn-modellen.
+```{r}
+#| label: oprettelse-af-openness-to-outreach
+#| include: false
+#| warning: false
+#| eval: true
+
+dataset <- dataset %>%
+  mutate(openness_to_outreach = if_else(
+    z_companies_1_Reklamebeskyttet_1 == TRUE, 0, 1
+  ))
+
+```  
+
+- **Engagement variabler** :
+
+For at kunne måle virksomheders engagement op til et fast tidspunkt og anvende dette som grundlag for churn-prediktion, er det nødvendigt at fastsætte et fælles referencepunkt. Dette sikrer, at alle virksomheder sammenlignes på ens vilkår, og at prædiktive variable kan konstrueres uden risiko for *target leakage*.
+
+En udfordring i projektet er, at datasættet ikke indeholder præcise churn-datoer – kun information om, hvorvidt en virksomhed har churnet. Derfor har vi estimeret **syntetiske churn-datoer** for at kunne vurdere, om en virksomhed stadig var aktiv på referencepunktet:Hvis virksomheden havde seneste registreret aktivitet (event, møde eller projekt), blev churn-datoen placeret tilfældigt derefter; hvis ikke, blev den placeret efter medlemskabets startdato.
+
+Denne tilgang muliggør en meningsfuld reference og sikrer, at vi ikke inddrager data fra en periode, hvor virksomheden reelt allerede havde churnet.
+
+Produktionsenheder, der har churnet **før** referencepunktet, er udeladt, da analysen kun skal forudsige churn, der sker **efter**. Ligeledes er enheder, der først blev medlemmer **efter** referencepunktet, også fjernet, da vi ikke kan opbygge en tilstrækkelig historik for dem.
+
+Referencepunktet **31. december 2023** blev valgt efter afprøvning af flere datoer for at opnå en god balance mellem datatilgængelighed og metodisk korrekthed. Samtidig blev **februar 2018** fastsat som start for aktivitetsmåling, da dette er den tidligste dato med dokumenteret projektdeltagelse. Dermed sikres, at alle virksomheder vurderes over samme observationsvindue.
+
+På dette grundlag blev centrale engagementvariabler konstrueret:**recency-variabler for events, møder og projekter**; **medlemskabsvarighed**; **activity trend** over tid; samlet **antal aktiviteter** og **antallet af år med mulighed for aktivitet**. Disse variabler afspejler både intensitet og udvikling i engagement og udgør et vigtigt fundament for churn-modellen.
+
+```{r}
+#| label: oprettelse-af-engagement-variabler
+#| include: false
+#| warning: false
+#| eval: true
+
+last_event <- events %>%
+  group_by(PNumber) %>%
+  summarise(last_event = max(StartDate, na.rm = TRUE))
+
+last_meeting <- meetings %>%
+  group_by(CompanyId) %>%
+  summarise(last_meeting = max(StartDate, na.rm = TRUE))
+
+company_id <- all_contact %>%
+  select(contactId,companyOwnerId)
+old_projects <- old_projects %>%
+  left_join(company_id,by= c("SMVContactId"="contactId"))
+
+last_project <- old_projects %>%
+  group_by(companyOwnerId) %>%
+  summarise(last_project = max(`9369_1Kontaktdato`, na.rm = TRUE))
+
+dataset <- dataset %>%
+  left_join(last_event , by = c("z_companies_1_P-Nummer_1" = "PNumber")) %>%
+  left_join(last_meeting, by = "CompanyId") %>%
+  left_join(last_project, by = c("CompanyId"="companyOwnerId")) %>%
+  mutate(    
+    last_activity = pmax(last_event, last_meeting, last_project, na.rm = TRUE)
+    
+  )
+set.seed(42)
+dataset <- dataset %>%
+  rowwise() %>%
+  mutate(
+    min_churn_date = as.Date(CompanyDateStamp),
+    last_activity = as.Date(last_activity),
+    max_churn_date = as.Date("2025-03-15"),
+    
+    cutoff_date = case_when(
+      churn == 1 & !is.na(last_activity) ~ {
+        max_days <- as.numeric(max_churn_date - last_activity)
+        if (is.na(max_days) | max_days < 0) {
+          as.Date(NA)
+        } else {
+          last_activity + sample(0:max_days, 1)
+        }
+      },
+      
+      churn == 1 & is.na(last_activity) ~ {
+        
+        min_churn_date +  sample(0:as.numeric(max_churn_date- min_churn_date), 1)
+        
+      },
+      
+      churn == 0 ~ Sys.Date(),
+      TRUE ~ NA_Date_
+    )
+  ) %>%
+  ungroup()
+
+reference_date <- as.Date("2023-12-31")
+
+dataset <- dataset %>%
+  filter(cutoff_date >= reference_date) %>%
+  filter(CompanyDateStamp <= reference_date)
+
+dataset <- dataset %>%
+  mutate(
+    
+    membership_period_months = as.numeric(difftime(reference_date, CompanyDateStamp, units = "days")) / 30.4
+  )
+
+#  Recency variabler
+
+dataset <- dataset %>%
+  mutate(
+    last_event = as.Date(last_event),
+    last_meeting = as.Date(last_meeting),
+    last_project = as.Date(last_project),
+    
+    events_recency_days   = as.numeric(reference_date - last_event),
+    meetings_recency_days = as.numeric(reference_date - last_meeting),
+    projects_recency_days = as.numeric(reference_date - last_project),
+    
+    events_attendance_recency = case_when(
+      is.na(last_event) ~ "No activity recorded ",
+      events_recency_days <= 90 ~ "0–3 months",
+      events_recency_days <= 180 ~ "3–6 months",
+      events_recency_days <= 365 ~ "6–12 months",
+      TRUE ~ "> 1 year"
+    ),
+    meetings_attendance_recency = case_when(
+      is.na(last_meeting) ~ "No activity recorded ",
+      meetings_recency_days <= 90 ~ "0–3 months",
+      meetings_recency_days <= 180 ~ "3–6 months",
+      meetings_recency_days <= 365 ~ "6–12 months",
+      TRUE ~ "> 1 year"
+    ),
+    projects_attendance_recency = case_when(
+      is.na(last_project) ~ "No activity recorded ",
+      projects_recency_days <= 90 ~ "0–3 months",
+      projects_recency_days <= 180 ~ "3–6 months",
+      projects_recency_days <= 365 ~ "6–12 months",
+      TRUE ~ "> 1 year"
+    )
+  )
+
+dataset <- dataset |> 
+  select(-min_churn_date,-max_churn_date,-events_recency_days,-meetings_recency_days,-projects_recency_days,-last_event,-last_meeting,-last_project,-last_activity)
+
+# ENGAGEMENT TREND - total activities-years of activities ------------------
+
+# På grund af datatilgængelighed antager vi, at der ikke forekom engagement før 2018 for projekter, 2021 for events og 2023 for møder. Dette gør det muligt at definere et fælles analysevindue (februar 2018 – marts 2025), hvor alle virksomheder vurderes på samme grundlag. Manglende data tolkes som manglende aktivitet — ikke som manglende registrering.
+
+# AKTIVITETSVINDUE BASERET PÅ TILGÆNGELIGE DATA
+
+activity_window_start <- as.Date("2018-02-20")  # Første kendte projektstartdato
+
+
+events_trend_data <- events %>%
+  mutate(
+    activity_year = year(StartDate),
+    activity_type = "event"
+  ) %>%
+  rename(activity_date = StartDate, PNumber = PNumber) %>%
+  left_join(dataset %>% select(CompanyId, 'z_companies_1_P-Nummer_1'),
+            by = c("PNumber" = "z_companies_1_P-Nummer_1")) %>%
+  select(CompanyId, activity_date, activity_year, activity_type)
+
+meetings_trend_data <- meetings %>%
+  mutate(
+    activity_year = year(StartDate),
+    activity_type = "meeting"
+  ) %>%
+  rename(activity_date = StartDate) %>%
+  select(CompanyId, activity_date, activity_year, activity_type)
+
+
+projects_trend_data <- old_projects %>%
+  mutate(
+    activity_year = year(`9369_1Kontaktdato`),
+    activity_type = "project"
+  ) %>%
+  rename(activity_date = `9369_1Kontaktdato`, CompanyId = companyOwnerId) %>%
+  select(CompanyId, activity_date, activity_year, activity_type)
+
+# KOMBINÉR ALLE AKTIVITETER TIL ÉN TIDSLINJE
+
+all_activities <- bind_rows(events_trend_data, meetings_trend_data, projects_trend_data) %>%
+  filter(activity_date <= reference_date)  # # Medtag kun aktiviteter før reference_dato
+
+# TÆL AKTIVITET PR. ÅR PR. VIRKSOMHED
+activities_per_year <- all_activities %>%
+  group_by(CompanyId, activity_year) %>%
+  summarise(total_activities_in_year = n(), .groups = "drop")
+
+# BEREGN TREND (KUN FOR VIRKSOMHEDER MED ≥ 2 ÅR)
+activity_trends <- activities_per_year %>%
+  group_by(CompanyId) %>%
+  filter(n() >= 2) %>%
+  summarise(
+    activity_trend = coef(lm(total_activities_in_year ~ activity_year))[2],
+    .groups = "drop"
+  )
+
+# BEREGN DET SAMLEDE ANTAL AKTIVITETER FOR HVER VIRKSOMHED
+
+total_activity_counts <- all_activities %>%
+  group_by(CompanyId) %>%
+  summarise(total_activities = n(), .groups = "drop")
+
+# JOIN TILBAGE TIL HOVEDDATASETTET
+
+activity_trends <- activity_trends %>%
+  rename(trend_score = activity_trend)
+
+# Join og beregn de endelige engagementvariable
+
+dataset <- dataset %>%
+  left_join(activity_trends, by = "CompanyId") %>%
+  left_join(total_activity_counts, by = "CompanyId") %>%
+  mutate(
+    
+    activity_trend = replace_na(trend_score, 0),
+    total_activities = replace_na(total_activities, 0),
+    
+    # Tid siden aktivitetsregistreringen begyndte
+    years_of_activity = case_when(
+      CompanyDateStamp <= activity_window_start ~ 
+        as.numeric(difftime(reference_date, activity_window_start, units = "days")) / 365.25,
+      TRUE ~ 
+        as.numeric(difftime(reference_date, CompanyDateStamp, units = "days")) / 365.25
+    )# Repræsenterer antallet af år, hvor p-enheden havde mulighed for at være aktiv,baseret på de tilgængelige engagementdata (startende fra februar 2018 eller fra medlemskabets startdato, hvis p-enheden startede efter reference_datoen).
+)
+dataset <- dataset %>%
+  select(-trend_score)
+```
+- **sektoropdeling baseret på NACE-koder (division variabel) ** :
+
+Virksomhederne er kategoriseret efter deres branche på baggrund af NACE-koder. De oprindelige branchebeskrivelser er opdelt i strukturerede variable: en tekstbaseret branchebetegnelse og et divisionsnummer (2-cifret).
+Ved kobling til Eurostats NACE Rev. 2-klassifikation er virksomhederne grupperet i overordnede divisionskategorier. For at sikre robuste analyser er sjældne divisioner med færre end 10 observationer samlet under kategorien *Other*. En enkelt manglende værdi blev manuelt opdateret.
+
+```{r}
+#| label: branche og division variabler
+#| include: false
+#| warning: false
+#| eval: true
+
+sum(is.na(dataset$`z_companies_1_Nace kode_1`))#1  den tilsvarende produktionsenhed er stadig aktiv
+
+dataset %>%
+  filter(is.na(`z_companies_1_Nace kode_1`)) %>%
+  select(`z_companies_1_P-Nummer_1`)#1012993559, og dens NACE-kode er "702000 Virksomhedsrådgivning og andre rådgivningsaktiviteter"
+
+dataset$`z_companies_1_Nace kode_1`[dataset$`z_companies_1_P-Nummer_1` == "1012993559"] <- "702000 Virksomhedsrådgivning og andre rådgivningsaktiviteter"
+
+dataset <- dataset %>%
+  mutate(branch = str_remove(`z_companies_1_Nace kode_1`, "^[0-9]+\\s+"),
+         Nace_code = str_extract(`z_companies_1_Nace kode_1`, "^\\d+"),
+         division_number = str_extract(`z_companies_1_Nace kode_1`, "^\\d{2}"))
+
+unique(dataset$branch)# 358 branches 
+
+nace_dict <- get_eurostat_dic("nace_r2") %>%
+  rename(code=code_name,
+         division = full_name)
+
+nace_divisions <- subset(nace_dict, grepl("^[A-Z][0-9]{2}$", code))
+nace_divisions <-nace_divisions %>%
+  mutate(code = str_extract(code, "\\d{2}$"))
+dataset <- dataset %>%
+  left_join(nace_divisions, by = c("division_number"="code"))
+unique(dataset$division) 
+sum(is.na(dataset$division))
+dataset <- dataset %>%
+  mutate(
+    division = fct_lump_min(fct_infreq(division), min = 10, other_level = "Other")
+  )
+```
+- **Geografiske Variabler** :
+
+ Tre geografiske variable blev konstrueret for at måle nærhed og lokal tilknytning: **p_unit_in_viborg_kommune** som angiver om produktionsenheden ligger i Viborg Kommune (baseret på postnummer);**distance_to_bv** som er den afstand i km til Business Viborg, beregnet ud fra geokodede postnumre og **company_in_viborg_municipality** som viser om hovedvirksomheden er i Viborg Kommune (baseret på bynavn via API og en by-liste).
+ 
+Disse variable bruges til at vurdere, om lokal forankring har betydning for churn.
+
+```{r}
+#| label: Geografiske variabler og virksomhedsoplysninger fra Virkdata (antal medarbejdere og seneste registreringsdato)
+#| include: false
+#| warning: false
+#| eval: true
+
+zip_codes_viborg<- c(
+  "8800", 
+  "8830", 
+  "8850", 
+  "7470", 
+  "7850", 
+  "8831", 
+  "8832", 
+  "8840", 
+  "9632"
+)
+dataset <- dataset %>%
+  mutate(p_unit_in_viborg_kommune = if_else(`z_companies_1_Post nr._1` %in% zip_codes_viborg, 1, 0))
+sum(is.na(dataset$`z_companies_1_Post nr._1`))#1
+ dataset %>%
+  filter(is.na(`z_companies_1_Post nr._1`)) # we checked the p_number in cvr.dk and it corresponds to a production unit that "Ophørt"  so it is better to remove it
+dataset <- dataset %>%
+   filter(!is.na(`z_companies_1_Post nr._1`))
+
+
+dataset <- dataset %>%
+  mutate(
+    
+    full_address = paste( `z_companies_1_Post nr._1`,"Denmark", sep = ", ")
+  )
+ 
+coordinates_for_adresses <- dataset %>%
+  geocode(address = full_address, method = 'osm', lat = lat, long = lon)%>%
+  select(full_address,lon,lat)
+
+dataset <- dataset %>%
+  mutate(
+    lat = coordinates_for_adresses$lat,
+    lon = coordinates_for_adresses$lon
+  )
+
+business_viborg_coords <- tibble(address = "Prinsens Alle 5, 8800 Viborg, Denmark") %>%
+  geocode(address = address, method = 'osm')
+
+dataset <- dataset %>%
+  mutate(distance_to_bv = round(geodist::geodist_vec(
+    x1 = lon, y1 = lat, 
+    x2 = business_viborg_coords$long, 
+    y2 = business_viborg_coords$lat, 
+    measure = "geodesic"
+  ) / 1000,2)) # distance in km
+
+
+# Byen for hovedvirksomheden (har måske ikke en direkte indflydelse, men kan afspejle virksomhedens kultur eller tilgang til netværk. 
+# ------------------------------------------------------------
+
+# Disse variable kan hentes via API'et: https://virkdata.dk/api/
+
+# Det er ikke nødvendigt at køre dette, da data gemmes i en RDS-fil – vi skal blot læse filen ind
+# api_key<- "my_key"
+# virkdata <- list()
+# 
+# for (i in 1:length(dataset$`z_companies_1_P-Nummer_1`)) { #search based on P_numbers
+#   
+#   p_number <- dataset$`z_companies_1_P-Nummer_1`[i]
+#   
+#   # API URL and query
+#   url <- "https://virkdata.dk/api/"
+#   queryString <- list(search = as.character(p_number ))
+#   p_res <- VERB("GET", url,
+#                 query = queryString,
+#                 add_headers(Authorization = api_key),
+#                 content_type("application/octet-stream"))
+#   if (status_code(p_res) == 200) {
+#     virk_json <- fromJSON(rawToChar(p_res$content))
+#     
+#     # Add p_number in the list element
+#     virk_json$p_number <- p_number 
+
+#     # Store in the list
+#     virkdata[[i]] <- virk_json}
+# }
+# saveRDS(virkdata, "new_virkdata_raw_list.rds")
+
+virkdata <- readRDS("new_virkdata_raw_list.rds") 
+
+clean_virkdata <- bind_rows(lapply(virkdata, function(x) {
+  data.frame(
+    company_city = if (!is.null(x$city)) x$city else NA,
+    startdate  = if (!is.null(x$startdate)) x$startdate else NA,# Den seneste registrering af en større ændring på virksomheds-niveau (CVR).
+# Det svarer IKKE nødvendigvis til virksomhedens oprindelige stiftelsesdato, 
+# så vi kan ikke bruge det til at estimere virksomhedens alder :(
+
+    enddate    = if (!is.null(x$enddate)) x$enddate else NA, # Vi bruger den til at fjerne virksomheder, der for nylig er lukket, da API'et er opdateret
+
+    company_employees  = if (!is.null(x$employees)) x$employees else NA, # Opdateret samlet antal medarbejdere i hele virksomheden – det er bedre at bruge denne variabel frem for den forældede 'ansatte_antal' i hoveddatasættet
+
+    CVR        = if (!is.null(x$vat)) x$vat else NA,
+    p_number   = if (!is.null(x$p_number)) x$p_number else NA
+    
+  )
+}))
+
+dataset <- dataset %>%
+  left_join(clean_virkdata, by = c("z_companies_1_P-Nummer_1" = "p_number")) 
+
+# Tjekker om der er rækker, hvor CVR fra API'et (clean_virkdata) er forskellig fra det oprindelige datasæt for samme p-nummer
+
+different_cvr_rows <- dataset %>%
+  filter(CVR != CVRix)%>%
+  nrow()
+
+# Vi fandt 54 produktionsenheder, hvor CVR-nummeret fra API'et ikke matchede det CVR-nummer, der var angivet i det oprindelige datasæt. 
+# For at undgå potentielle fejl som følge af ejerskifte eller genbrugte p-numre valgte vi at fjerne disse observationer fra det endelige datasæt.
+
+dataset <- dataset %>%
+  filter(CVR == CVRix | is.na(CVR))
+
+# Vi fjernede de observationer, hvor 'enddate' ikke er NA, da dette indikerer, at produktionsenheden er lukket.
+# Tilstedeværelsen af nylige slutdatoer (slutningen af 2024, begyndelsen af 2025) viser, at det oprindelige datasæt var forældet.
+# At beholde lukkede virksomheder ville tilføre støj i churn-analysen.
+
+dataset <- dataset |>
+  filter(is.na(enddate))|>
+  select(-enddate)
+
+dataset <- dataset |>
+  rename(  startdate_after_latest_registration=startdate)
+dataset <- dataset %>%
+  mutate(
+    time_since_latest_registration_months = round(
+      as.numeric(difftime(reference_date, as.Date(startdate_after_latest_registration), units = "days")) / 30.44, 1
+    )
+  ) %>%
+  filter(time_since_latest_registration_months >= 0)
+
+# Udelukker virksomheder, hvor seneste registrering er efter reference-datoen,
+# da de endnu ikke har været aktive på tidspunktet for churn-prediktionen,
+# og beregningen ellers ville give negative værdier
+
+viborg_cities <- read_excel("viborg cities.xls")
+head(viborg_cities)
+
+dataset  <- dataset  %>%
+  mutate(company_in_viborg_municipality = ifelse(company_city %in% viborg_cities$City, 1, 0))
+
+```
+- **Virksomhedsoplysninger fra Virkdata-API** :
+
+To nøglevariable blev tilføjet via CVR API for at give yderligere kontekst til churn-prediktionen. Variablen **company_employees** angiver det opdaterede antal ansatte og fungerer som indikator for virksomhedens størrelse og kapacitet og **time_since_latest_registration_months** som måler antallet af måneder siden virksomhedens seneste større ændring i CVR, hvilket kan signalere enten stabilitet eller organisatorisk usikkerhed. Samlet set bidrager disse variable med vigtig information om virksomhedens udvikling og robusthed.
+
+### Sammenfatning
+
+Det samlede datasæt gemmes som en .rds-fil, hvorefter et mindre datasæt (smaller_dataset) oprettes med de mest relevante variabler til modellering.
+Det endelige datasæt til maskinlæring gemmes som machine_learning_dataset.rds.
+```{r}
+#| label: Klargøring_af_datasæt_til_maskinlæring
+#| include: false
+#| warning: false
+#| eval: true
+
+saveRDS(dataset, "raw_dataset.rds")
+dataset<- readRDS("raw_dataset.rds")
+smaller_dataset <- dataset %>%
+  select (CVRix,`z_companies_1_P-Nummer_1`,company_employees,division,churn,openness_to_outreach,z_companies_1_Type_1,z_companies_1_Virksomhedsstatus_1,distance_to_bv,company_in_viborg_municipality,p_unit_in_viborg_kommune,
+          meetings_attendance_recency,events_attendance_recency,years_of_activity, total_activities,projects_attendance_recency , activity_trend,membership_period_months ,time_since_latest_registration_months)
+
+sum(is.na(smaller_dataset))#0 no NA :)
+machine_learning_dataset<-smaller_dataset|>
+  select(-CVRix,-`z_companies_1_P-Nummer_1`)
+saveRDS(machine_learning_dataset , "machine_learning_dataset .rds")
+```
+##  Datasætbeskrivelse og fetures engineering 
+
+```{r}
+#| label: setup load dataset 
+#| include: false
+#| warning: false
+#| eval: true
+machine_learning_dataset<-readRDS("machine_learning_dataset .rds")
+```
+
+### Datasætbeskrivelse
+
+```{r}
+#| label: check dataset
+#| include: false
+#| warning: false
+#| eval: true
+machine_learning_dataset |>
+  skim() |>
+  print() # Undersøger datastrukturen 
+```
+
+Datasættet består af **853 observationer** og **14 variabler**, hvoraf:
+- **8 er kategoriske (faktor-variable)**
+- **6 er numeriske**
+
+Der er **ingen manglende værdier**, hvilket indikerer et fuldstændigt og analyseklart datasæt.
+
+#### Kategoriske variabler
+
+- **`churn`** og **`openness_to_outreach`** er binære og relativt balancerede, hvilket er en fordel for klassifikationsmodeller.
+- **`division`** består af 27 unikke værdier, hvoraf mange er blevet grupperet under fx "Other" eller "Wholesale", hvilket reducerer kompleksiteten.
+- **`z_companies_1_Type_1`** (juridisk selskabsform) og **`z_companies_1_Virksomhedsstatus_1`** har begge få dominerende kategorier, men stadig variation nok til at være potentielt informative.
+- Engagementvariablerne (`*_attendance_recency`) dækker over forskellige tidshorisonter og viser god spredning, især for projektdeltagelse.
+
+#### Numeriske variabler
+
+- `company_employees` er højreskæv, med få meget store virksomheder.
+- `years_of_activity` topper ved ca. 6 år – svarende til datasættets længde.
+- `total_activities` og `activity_trend` viser, at de fleste har lav eller faldende deltagelse.
+- `membership_period_months` og `time_since_latest_registration_months` varierer bredt og afspejler både nye og etablerede virksomheder.
+ 
+Datasættet fremstår veldesignet og uden manglende værdier, hvilket gør det egnet til maskinlæring. Der er god variation i både demografiske, geografiske og engagementbaserede variable.
+
+### Features engineering
+
+- Variablen geo_distance blev oprettet, så enheder i Viborg Kommune får værdien 0, mens øvrige bevarer deres afstand til Business Viborg.
+ 
+- Den oprindelige afstandsvariabel blev fjernet for at undgå overlap, men p_unit_in_viborg_kommune blev bevaret som indikator for lokal tilstedeværelse.
+
+- Alle kategoriske variabler blev eksplicit omkodet som faktorer.
+
+```{r}
+#| label:  features engineering
+#| include: false
+#| warning: false
+#| eval: true
+machine_learning_dataset <- machine_learning_dataset %>%
+  mutate(across(
+    c(meetings_attendance_recency,
+      events_attendance_recency,
+      projects_attendance_recency,
+      churn,
+      openness_to_outreach,
+      p_unit_in_viborg_kommune,
+      company_in_viborg_municipality,
+      division,
+      z_companies_1_Type_1,
+      z_companies_1_Virksomhedsstatus_1), 
+    as.factor
+  ))
+
+machine_learning_dataset <- machine_learning_dataset %>%
+  mutate(geo_distance = if_else(p_unit_in_viborg_kommune == "1", 0, distance_to_bv))%>%
+  select(-distance_to_bv)
+```
+
+## Deskriptiv analyse
+
+###  Korrelationsanalyse
+
+Selvom korrelation måler lineære sammenhænge, kan det give nyttig indsigt i redundante variabler. En analyse af de numeriske variable afslørede to stærke korrelationer:  
+- `years_of_activity` og `membership_period_months` (r = 0,85)  
+- `total_activities` og `activity_trend` (r = 0,66)
+ 
+Vi har valgt ikke at reducere dimensionaliteten (f.eks. via PCA), da variablerne stadig indeholder forskellig og brugbar information, og træbaserede modeller håndterer multikollinearitet godt. Korrelationerne vurderes derfor som acceptable.
+
+```{r correlation-matrix, echo = FALSE, fig.cap = "Korrelationsmatrix for numeriske variabler", fig.align = 'center', warning = FALSE, message = FALSE, fig.width = 8, fig.height = 6}
+numeric_vars <- machine_learning_dataset %>%
+  select(where(is.numeric))
+cor_matrix <- cor(numeric_vars, use = "complete.obs")
+ggcorrplot(cor_matrix, 
+           method = "circle", 
+           type = "lower", 
+           lab = TRUE,
+           lab_size = 3,       
+           tl.cex = 10,        
+           tl.srt = 45)     
+```
+
+###  Signifikans af prædiktorer  
+#### Signifikanstest af numeriske variabler 
+For at vurdere forskelle i numeriske variabler mellem churn- og ikke-churn-gruppen er Wilcoxon-testen anvendt, da den ikke forudsætter normalfordeling. Testen undersøger, om der er signifikant forskel i medianen mellem grupperne.
+En lav p-værdi indikerer, at variablen sandsynligvis adskiller grupperne og dermed kan være relevant for churn-prediktion. En høj p-værdi tyder derimod på begrænset forklaringskraft.
+
+```{r Signifikanstest-af-numeriske-variabler, echo=FALSE, warning=FALSE, message=FALSE}
+
+numeric_vars <- c("company_employees", "years_of_activity", "total_activities", 
+                  "activity_trend", "membership_period_months",
+                  "time_since_latest_registration_months", "geo_distance")
+pval_results <- data.frame(
+  Variable = character(),
+  P_value = numeric(),
+  stringsAsFactors = FALSE
+)
+for (var in numeric_vars) {
+  test <- wilcox.test(machine_learning_dataset[[var]] ~ machine_learning_dataset$churn)
+  pval_results <- rbind(pval_results, data.frame(
+    Variable = var,
+    P_value = round(test$p.value, 4)
+  ))
+}
+knitr::kable(pval_results, caption = "Wilcoxon-testens p-værdier for numeriske prædiktorer")
+
+```
+Som vist i tabel 1 har geo_distance en høj p-værdi (p = 0,94), hvilket tyder på manglende sammenhæng med churn. Dette skyldes, at 844 ud af 853 enheder har afstand 0 km, dvs. de er placeret i Viborg Kommune. Den lave variation gør variablen uinformativ for modellen, og den udelades derfor i den videre analyse.
+```{r}
+#| label: check geo distance values
+#| include: false
+#| warning: false
+#| eval: true
+
+table(machine_learning_dataset$geo_distance)
+machine_learning_dataset <- machine_learning_dataset %>%
+  select(-geo_distance)#Fjern geo_distance fra datasættet.
+```
+
+#### Signifikanstest af faktorielle variabler 
+For at undersøge sammenhængen mellem churn og de kategoriske variabler er der anvendt stablede søjlediagrammer, som viser churn-andelen i hver kategori. Denne visuelle tilgang gør det let at identificere systematiske forskelle i churn-rater og vurdere, om en variabel er informativ. Visualiseringerne supplerer de statistiske tests og giver Business Viborg overblik over, hvilke medlemskarakteristika der er forbundet med højere churn.
+```{r churn-factors-gridplot-clean, echo=FALSE, warning=FALSE, fig.width=12, fig.height=16, fig.cap="Proportionel fordeling af churn på tværs af kategoriske variabler"}
+
+factor_vars <- c(
+  "openness_to_outreach",
+  "events_attendance_recency",
+  "projects_attendance_recency",
+  "meetings_attendance_recency",
+  "division",
+  "company_in_viborg_municipality",
+  "p_unit_in_viborg_kommune",
+  "z_companies_1_Virksomhedsstatus_1",
+  "z_companies_1_Type_1"
+)
+plots <- lapply(factor_vars, function(var) {
+  p <- ggplot(machine_learning_dataset, aes_string(x = var, fill = "factor(churn)")) +
+    geom_bar(position = "fill") +
+    labs(
+      y = "proportion af produktion units",
+      fill = "Churn"
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(size = 9),
+      axis.text.x = element_text(angle = 45, hjust = 1)
+    )
+
+if (var == "division") {
+  p <- p +
+    labs(x = "Division") +
+    theme(axis.text.x = element_blank())
+}
+  return(p)
+})
+wrap_plots(plots, ncol = 3)
+```
+
+De fleste kategoriske variabler viser variation i churn-andel og kan derfor være relevante prædiktorer. Der blev dog ikke fundet nogen signifikant forskel mellem virksomheder i og uden for Viborg Kommune. For at validere de observerede forskelle blev Chi-squared-test og Fisher’s Exact Test anvendt, afhængigt af datagrundlaget. En p-værdi under 0,05 indikerer statistisk signifikans.
+
+```{r churn-factors-pvalues, echo=FALSE, warning=FALSE, message=FALSE}
+
+factor_vars <- c(
+  "openness_to_outreach",
+  "events_attendance_recency",
+  "projects_attendance_recency",
+  "meetings_attendance_recency",
+  "division",
+  "company_in_viborg_municipality",
+  "p_unit_in_viborg_kommune",
+  "z_companies_1_Virksomhedsstatus_1",
+  "z_companies_1_Type_1"
+)
+results <- list()
+
+for (var in factor_vars) {
+  tab <- table(machine_learning_dataset[[var]], machine_learning_dataset$churn)
+
+  #  Chi-squared test
+  chi_test <- chisq.test(tab, simulate.p.value = FALSE)
+
+  if (all(chi_test$expected > 5)) {
+    results[[var]] <- tibble(
+      Variable = var,
+      Test = "Chi-squared",
+      P_value = round(chi_test$p.value, 4)
+    )
+  } else {
+
+    fisher_result <- tryCatch({
+      fisher.test(tab)
+    }, error = function(e) {
+      tryCatch({
+        fisher.test(tab, simulate.p.value = TRUE, B = 1e5)
+      }, error = function(e) {
+        return(NULL)
+      })
+    })
+
+    if (!is.null(fisher_result)) {
+      results[[var]] <- tibble(
+        Variable = var,
+        Test = "Fisher's Exact",
+        P_value = round(fisher_result$p.value, 4)
+      )
+    } else {
+      results[[var]] <- tibble(
+        Variable = var,
+        Test = "Not computed",
+        P_value = NA_real_
+      )
+    }
+  }
+}
+
+factor_test_results <- bind_rows(results)
+
+kable(factor_test_results, caption = "Test af sammenhæng mellem kategoriske variabler og churn (Chi-squared eller Fisher’s Exact)")
+
+```
+Det er tydeligt i tabel 2, at placering i Viborg Kommune (både på virksomhed- og produktionsenhedsniveau) ikke har nogen signifikant effekt – hvilket stemmer overens med vores tidligere visuelle analyser.Derfor kan disse ikke-signifikante variabler – såsom company_in_viborg_municipality og p_unit_in_viborg_kommune – fjernes med god samvittighed i den videre modellering for at forbedre modellens ydeevne og reducere kompleksiteten.
+
+```{r fjern ikke signifikante variabler, echo=FALSE}
+machine_learning_dataset<-machine_learning_dataset%>%select(-"company_in_viborg_municipality",-"p_unit_in_viborg_kommune")
+```
+
+## Prædiktiv analyse
+
+### Modelopsætning og træning
+#### Valg af positiv klasse
+
+I tidymodels antages det som standard, at den første faktorværdi i den afhængige variabel er den "positive klasse". For at undgå misfortolkninger og sikre korrekt evaluering (ved brug af confusion matrix), omkodes churn-variablen, så niveauet "1" (altså churn) bliver den positive klasse.
+
+```{r}
+#| label: setup positiv klasse
+#| include: false
+#| warning: false
+#| eval: true
+
+machine_learning_dataset$churn <- relevel(machine_learning_dataset$churn, ref = "1")
+levels(machine_learning_dataset$churn)
+
+```
+#### Opdeling i trænings- og testdata
+
+Datasættet opdeles i 80 % træningsdata og 20 % testdata. For at sikre repræsentation af begge churn-klasser anvendes stratificeret sampling.
+
+```{r}
+#| label: setup trænings- og testdata
+#| include: false
+#| warning: false
+#| eval: true
+
+set.seed(2024)
+dataset_split <- rsample::initial_split(machine_learning_dataset, prop = .8, strata = churn)
+churn_train <- training(dataset_split )
+churn_test <- testing(dataset_split )
+
+```
+Derudover oprettes et 10-fold cross-validation sæt på træningsdata for at muliggøre tuning og robust evaluering.
+
+```{r}
+#| label: setup cross validation folds
+#| include: false
+#| warning: false
+#| eval: true
+set.seed(2024)
+churn_folds <- vfold_cv(churn_train, strata = churn)
+
+```
+#### Håndtering af ubalance: to opskrifter (recipes)
+
+```{r}
+#| label: check balance
+#| include: false
+#| warning: false
+#| eval: true
+table(machine_learning_dataset$churn)
+
+```
+
+Selvom churn-andelen er moderat balanceret (43/57), kan opbalancering forbedre modellens evne til at identificere churn. Vi har derfor testet to opskrifter: én med upsampling af churn-klassen og én uden.
+ 
+Begge indeholder samme preprocessing: normalisering, håndtering af ukendte kategorier, one-hot encoding og fjernelse af variabler uden varians. Da upsampling kan øge risikoen for overfitting, sammenlignes kun de bedste modeller fra hver gruppe for at vurdere effekten på testdata.
+
+```{r}
+#| label: setup recipes
+#| include: false
+#| warning: false
+#| eval: true
+
+recipe_churn_upsample <- recipe(churn ~ ., data = churn_train) %>%
+  step_upsample(churn, over_ratio = 1) %>%
+  step_normalize(all_numeric_predictors()) %>%
+  step_novel(all_nominal_predictors()) %>%
+  step_unknown(all_nominal_predictors()) %>%
+  step_dummy(all_nominal_predictors(), one_hot = TRUE) %>%
+  step_zv(all_predictors())
+
+recipe_churn_no_upsample  <- recipe(churn ~ ., data = churn_train)%>%
+  step_normalize(all_numeric_predictors()) %>%
+  step_novel(all_nominal_predictors()) %>%
+  step_unknown(all_nominal_predictors()) %>%
+  step_dummy(all_nominal_predictors(), one_hot = TRUE) %>%
+  step_zv(all_predictors())
+
+```
+#### Anvendte modeller
+
+Vi testede flere modeller for at fange forskellige churn-mønstre. Fokus var på **træbaserede modeller** som **Decision Tree**, **Random Forest** og **XGBoost**, da de automatisk håndterer ikke-lineariteter, interaktioner og korrelationer – fx mellem medlemslængde og aktivitet.
+ 
+**Logistisk regression** blev anvendt som baseline pga. dens fortolkelighed, men begrænses af antagelsen om lineære relationer. **Naive Bayes** og **KNN** blev testet som simple referencemodeller, men har udfordringer med hhv. uafhængighedsantagelser og høj dimensionalitet.
+ 
+**GAM** blev overvejet for sin balance mellem fleksibilitet og fortolkelighed, men udeladt pga. manglende understøttelse i tidymodels.
+
+```{r setup-models, include=FALSE}
+logistic_reg_glmnet_spec <-
+  logistic_reg(penalty = tune(), mixture = tune()) |>
+  set_engine("glmnet") |>
+  set_mode("classification")
+
+naive_bayes_naivebayes_spec <-
+  naive_Bayes(smoothness = tune(), Laplace = tune()) |>
+  set_engine("naivebayes") |>
+  set_mode("classification")
+
+nearest_neighbor_kknn_spec <-
+  nearest_neighbor(neighbors = tune(),
+                   weight_func = tune(), dist_power = tune()) |>
+  set_engine("kknn") |>
+  set_mode("classification")
+
+rand_forest_ranger_spec <-
+  rand_forest(mtry = tune(), min_n = tune()) |>
+  set_engine("ranger", importance = "impurity",set.seed(2024)) |>
+  set_mode("classification")
+
+boost_tree_xgboost_spec <-
+  boost_tree(trees = tune(), mtry = tune(), learn_rate = tune()) |>
+  set_engine("xgboost") |>
+  set_mode("classification")
+
+decision_tree_rpart_spec <-
+  decision_tree(tree_depth = tune(), min_n = tune(), cost_complexity = tune()) |>
+  set_engine("rpart") |>
+  set_mode("classification")
+```
+
+#### Træningsopsætning
+
+Til modeltræningen anvendte vi en workflow-baseret tilgang, hvor hver model blev koblet med en specifik dataforbehandling (recipe). Dette sikrede en ensartet og overskuelig struktur. Vi definerede to forskellige workflow_set-objekter: ét med opbalancering af churn-klassen i opskriften og ét uden. Hver af disse blev kombineret med de seks modeller, der er præsenteret tidligere i rapporten.
+
+```{r}
+#| label: setup workflows
+#| include: false
+#| warning: false
+#| eval: true
+
+churn_no_upsample_workflow_set <-
+  workflow_set(
+    preproc = list(rec = recipe_churn_no_upsample ),
+    models = list(
+                  logistic_reg = logistic_reg_glmnet_spec,
+                  naive_bayes = naive_bayes_naivebayes_spec,
+                  knn = nearest_neighbor_kknn_spec,
+                  rand_forest = rand_forest_ranger_spec,
+                  xgboost = boost_tree_xgboost_spec,
+                  decision_tree = decision_tree_rpart_spec))
+churn_upsample_workflow_set <-
+  workflow_set(
+    preproc = list(rec = recipe_churn_upsample ),
+    models = list(
+      logistic_reg = logistic_reg_glmnet_spec,
+      naive_bayes = naive_bayes_naivebayes_spec,
+      knn = nearest_neighbor_kknn_spec,
+      rand_forest = rand_forest_ranger_spec,
+      xgboost = boost_tree_xgboost_spec,
+      decision_tree = decision_tree_rpart_spec ))
+```
+For at finde de bedste modelindstillinger anvendte vi grid search med krydsvalidering. Det sikrede en systematisk og pålidelig evaluering ved at teste flere parameterkombinationer på tværs af datasplit. Træningen blev kørt parallelt og resultaterne gemt, hvilket gjorde processen både effektiv og reproducerbar.
+
+```{r}
+#| label: setup tuning grid
+#| include: false
+#| warning: false
+#| eval: true
+
+grid_ctrl <- control_grid(
+  verbose = TRUE,#giver løbende feedback under kørslen.
+  save_pred = TRUE,#gemmer forudsagte værdier for senere analyse.
+  parallel_over = "everything",#muliggør parallel beregning på tværs af modeller og resamples.
+  save_workflow = TRUE #gemmer hele workflowet for hver modelkombination.
+)
+```
+
+For at vurdere modellernes præstation anvendte vi flere evalueringsmetrikker, der tilsammen giver et nuanceret billede af modellernes evne til at skelne mellem churn og ikke-churn. **ROC AUC** måler diskriminationsevnen på tværs af alle thresholds, mens **F1-score** kombinerer præcision og recall og er nyttig, når begge er kritiske. **Accuracy** angiver andelen af korrekt klassificerede observationer, **recall** måler andelen af korrekt identificerede churnere, og **specificity** viser, hvor godt modellen genkender ikke-churnere.
+
+```{r}
+#| label: setup performance metrics
+#| include: false
+#| warning: false
+#| eval: true
+
+churn_metrics <- metric_set(
+  yardstick::accuracy,
+  yardstick::roc_auc,
+  yardstick::f_meas,
+  yardstick::sens,
+  yardstick::spec
+)
+
+```
+
+```{r}
+#| label: setup paralellism
+#| include: false
+#| warning: false
+#| eval: true
+
+plan(multisession)#CPU-kerner anvendes samtidigt.
+strt.time <- Sys.time()
+```
+
+**Modeltræning og tuning **
+
+Hver model i workflow-sættene blev testet med 7 forskellige kombinationer af hyperparametre for at finde den bedst præsterende konfiguration. Træningen blev styret via objektet grid_ctrl, som sikrer, at prædiktioner og workflows gemmes, processen kører parallelt, og resultaterne er reproducerbare. Til evaluering anvendtes det fælles metrik-sæt churn_metrics, som blev beregnet for alle model- og parameterkombinationer og gemt i en .rds-fil. Proceduren blev først udført uden opbalancering og derefter gentaget med opbalanceret data.
+
+```{r}
+#| label: setup training og tuning
+#| include: false
+#| warning: false
+#| eval: true
+
+grid_results_without_upsampling <- churn_no_upsample_workflow_set  %>%
+  workflow_map(
+    verbose = TRUE,
+    seed = 2024,
+    resamples = churn_folds,
+    grid = 7,
+    control = grid_ctrl,
+    metrics = churn_metrics
+  )
+Sys.time() - strt.time
+plan(sequential)
+write_rds(grid_results_without_upsampling,"churn_grid_results_without_upsampling.rds")
+
+plan(multisession)
+strt.time <- Sys.time()
+
+grid_results_with_upsampling <- churn_upsample_workflow_set  %>%
+   workflow_map(
+     verbose = TRUE,
+     seed = 2024,
+     resamples = churn_folds,
+     grid = 7,
+    control = grid_ctrl,
+    metrics = churn_metrics
+  )
+Sys.time() - strt.time
+plan(sequential)
+write_rds(grid_results_with_upsampling, "churn_grid_results_with_upsampling.rds")
+
+```
+
+### Evaluering
+
+Vi henter resultatet af undersøgelsen, der er gemt i RDS filer i stedet for at køre alle modellerne igen.
+```{r}
+#| label: load results
+#| include: false
+#| warning: false
+#| eval: true
+
+grid_results_without_upsampling <- read_rds("churn_grid_results_without_upsampling.rds")
+grid_results_with_upsampling <- read_rds("churn_grid_results_with_upsampling.rds")
+```
+#### Uden opbalancering
+
+For at evaluere modellerne uden opbalancering blev de gemte resultater fra tuningfasen indlæst. For hver model vises den bedste præstation målt ud fra hver evalueringsmetrik (fx AUC, F1-score), men det er vigtigt at bemærke, at de forskellige metrikker ikke nødvendigvis stammer fra den samme kombination af hyperparametre.
+Så, for at sammenligne modellerne vurderer vi, hvor godt hver model præsterer på tværs af forskellige evalueringsmål, såsom AUC, F1-score og nøjagtighed. Vi fokuserer på den bedste præstation, som hver model har opnået under træningen – altså det højeste niveau, modellen kan nå, når de mest optimale parametre er valgt.
+
+Dette giver en retfærdig sammenligning af modellerne og viser deres maksimale potentiale. Tabellen nedenfor viser den bedste værdi, som hver model har opnået for hver metrik, og grafen nedenunder giver et visuelt overblik over resultaterne.
+
+```{r bedste-resultater-uden-opbalancering, echo=FALSE, warning=FALSE, message=FALSE}
+library(knitr)
+
+# Generér tabel med bedste resultater pr. metrik for hver model
+best_results_table <- grid_results_without_upsampling %>%
+  rank_results(select_best = TRUE) %>%
+  select(wflow_id, .metric, mean) %>%
+  tidyr::pivot_wider(names_from = .metric, values_from = mean) %>%
+  arrange(desc(roc_auc))
+
+# Vis pæn tabel
+kable(best_results_table, digits = 3, caption = "Bedste modelresultater uden opbalancering (baseret på træningsdata)")
+
+```
+```{r}
+#| label: bedste-resultater-graf
+#| echo: false
+#| warning: false
+#| message: false
+#| fig.cap: "Visualisering af de bedste modelresultater uden opbalancering"
+
+predict_on_test <- function(grid_results, wflow_id, model_label) {
+  tuning_result <- extract_workflow_set_result(grid_results, wflow_id)
+  best_params <- tuning_result %>% select_best(metric = "roc_auc")
+  final_wflow <- extract_workflow(grid_results, wflow_id) %>% finalize_workflow(best_params)
+  fitted_model <- fit(final_wflow, data = churn_train)
+
+  class_preds <- predict(fitted_model, churn_test, type = "class")  # class label
+  prob_preds <- predict(fitted_model, churn_test, type = "prob")    # probability
+
+  predictions <- bind_cols(
+    churn_test %>% select(churn),
+    class_preds,
+    prob_preds
+  ) %>%
+    rename(pred_class = .pred_class) %>%  # for clarity
+    mutate(model = model_label)
+
+  return(predictions)
+}
+
+rf_preds_without_upsampling   <- predict_on_test(grid_results_without_upsampling, "rec_rand_forest", "Random Forest")
+xgb_preds_without_upsampling  <- predict_on_test(grid_results_without_upsampling, "rec_xgboost", "XGBoost")
+log_preds_without_upsampling  <- predict_on_test(grid_results_without_upsampling, "rec_logistic_reg", "Logistic Regression")
+nb_preds_without_upsampling   <- predict_on_test(grid_results_without_upsampling, "rec_naive_bayes", "Naive Bayes")
+knn_preds_without_upsampling  <- predict_on_test(grid_results_without_upsampling, "rec_knn", "KNN")
+tree_preds_without_upsampling <- predict_on_test(grid_results_without_upsampling, "rec_decision_tree", "Decision Tree")
+
+all_test_preds_without_upsampling <- bind_rows(rf_preds_without_upsampling , xgb_preds_without_upsampling, log_preds_without_upsampling, nb_preds_without_upsampling, knn_preds_without_upsampling, tree_preds_without_upsampling)
+
+#ROC curves
+roc_curves_test_without_upsampling <- all_test_preds_without_upsampling %>%
+  group_by(model) %>%
+  yardstick::roc_curve(truth = churn, .pred_1)
+
+# AUC scores
+auc_scores_Without_upsampling <- all_test_preds_without_upsampling %>%
+  group_by(model) %>%
+  yardstick::roc_auc(truth = churn, .pred_1) %>%
+  arrange(desc(.estimate)) %>%
+  mutate(label_y = seq(0.25, 0.05, length.out = n()))
+
+# Plot ROC
+roc_curves_test_without_upsampling  %>%
+  autoplot()+
+  geom_text(
+    data = auc_scores_Without_upsampling,
+    aes(
+      x = 0.6,
+      y = label_y,
+      label = paste0(model, ": AUC = ", round(.estimate, 3))
+    ),
+    inherit.aes = FALSE,
+    color = "black",
+    size = 2
+  ) +
+  theme_minimal() +
+  labs(
+    title = "ROC Curves on Test Set",
+    x = "1 - Specificity",
+    y = "Sensitivity",
+    color = "Model"
+  )+
+  theme_minimal()
+```
+
+I den overordnede evaluering uden opbalancering skiller de træbaserede modeller – især **Random Forest** og **XGBoost** – sig positivt ud. Begge opnår høje AUC-værdier: XGBoost med 0,854 på træning og 0,900 på test, mens Random Forest følger tæt med 0,847 og 0,896. Dette viser, at modellerne effektivt kan skelne mellem churn og ikke-churn og dermed rangordne virksomheder efter risiko.
+ 
+Vi har valgt **ROC AUC** som primær evalueringsmetrik, da den er threshold-uafhængig og derfor særligt velegnet ved ubalancerede datasæt. Øvrige metrikker som F1-score, sensitivitet og specificitet anvendes som supplement, men deres værdi afhænger af valg af grænseværdi (fx 0,5), og de bør derfor fortolkes med varsomhed.
+ 
+**Logistisk regression** klarer sig også solidt med test-AUC på 0,879 og fungerer som baseline-model. Dens styrke ligger i fortolkelighed, selvom den ikke matcher de træbaserede modeller i kompleksitet. **Naive Bayes** præsterer lav specificitet (0,122) og har en tendens til at overpredikere churn, da den ikke tager højde for afhængigheder mellem variable. **KNN** klarer sig dårligst, hvilket især skyldes høj dimensionalitet og svaghed over for ubalance.
+ 
+På trods af de overordnede forskelle viser alle modeller – med undtagelse af KNN – brugbare egenskaber. XGBoost er dog den klare vinder målt på AUC og overordnet performance, og modellen udviser samtidig lav risiko for overfitting. Random Forest er et stærkt alternativ, men med en marginalt lavere test-AUC.
+ 
+Afslutningsvis er det vigtigt at bemærke, at kun AUC er målt på testdata. De øvrige metrikker stammer fra træningssættet og bør ikke bruges isoleret til modelvalg. XGBoosts styrke ligger især i dens evne til præcist at rangordne churn-risiko – hvilket gør den velegnet i praksis, især hvor man arbejder videre med threshold-tuning og segmentering. Random Forest forbliver relevant, men **XGBoost fremstår som det mest præcise og stabile valg**.
+
+```{r}
+#| label: bedste-model-uden-opbalancering (Xg boost) præstationen
+#| echo: false
+#| warning: false
+#| message: false
+#| eval: true
+
+best_results_without_upsampling <- grid_results_without_upsampling |>
+  extract_workflow_set_result("rec_xgboost") |>
+  select_best(metric = "roc_auc")
+
+final_wf_without_upsampling <- grid_results_without_upsampling |>
+  extract_workflow("rec_xgboost") |>
+  finalize_workflow(best_results_without_upsampling)#here gemmes den bedste parameters combination af den bedst model
+
+set.seed(2024)
+churn_last_fit_without_upsampling <-final_wf_without_upsampling |>
+  last_fit(dataset_split, metrics = churn_metrics)
+
+test_metrics_best_model_without_upsampling<- collect_metrics(churn_last_fit_without_upsampling) #vi træner modellen igen ved hjælp af de bedste fundne tuningparametre, og samtidig evaluerer vi ydeevnen på usete data (testdatasæt)
+
+# Prædiktioner:
+preds_without_upsampling <- churn_last_fit_without_upsampling %>%
+  collect_predictions()
+
+# Confusion matrix:
+conf_without_upsampling<-conf_mat(preds_without_upsampling, truth = churn, estimate = .pred_class)
+knitr::kable(
+  as.data.frame(conf_without_upsampling$table),
+  caption = "Confusion matrix for XGBoost uden opbalancering (testdatasæt)"
+)
+```
+
+Confusion matrix’en viser, at 59 churnere identificeres korrekt, mens 23 loyale virksomheder fejlagtigt klassificeres som churnere – en acceptabel pris i en proaktiv indsats. De 15 oversete churnere er mere problematiske, da de risikerer at forlade netværket uden varsling. Samtidig klassificeres 75 loyale virksomheder korrekt, hvilket muliggør målrettet medlemspleje.
+
+#### Med opbalancering 
+Den samme proces er blevet fulgt for modellerne med opbalancering: resultaterne fra tuningfasen er blevet indlæst fra den gemte fil churn_grid_results_with_upsampling.rds. For hver model vurderes den bedste præstation ud fra flere evalueringsmetrikker (f.eks. AUC, F1-score og nøjagtighed), baseret på de optimale hyperparameterkombinationer.
+
+Nedenfor vises resultaterne.
+
+```{r}
+#| label: bedste-resultater-med-opbalancering
+#| echo: false
+#| warning: false
+#| message: false
+best_results_with_upsampling <-grid_results_with_upsampling %>%
+  rank_results(select_best = TRUE) %>%
+  select(wflow_id, .metric, mean) %>%
+  pivot_wider(names_from = .metric, values_from = mean) %>%
+  arrange(desc(roc_auc))
+
+knitr::kable(
+  best_results_with_upsampling,
+  caption = "Tabel: Bedste modelresultater med opbalancering (baseret på træningsdata)"
+)
+
+```
+
+```{r}
+#| label: bedste-resultater-graf-med-opbalancering
+#| echo: false
+#| warning: false
+#| message: false
+#| fig.cap: "Visualisering af de bedste modelresultater med opbalancering"
+rf_preds   <- predict_on_test(grid_results_with_upsampling, "rec_rand_forest", "Random Forest")
+xgb_preds  <- predict_on_test(grid_results_with_upsampling, "rec_xgboost", "XGBoost")
+log_preds  <- predict_on_test(grid_results_with_upsampling, "rec_logistic_reg", "Logistic Regression")
+nb_preds   <- predict_on_test(grid_results_with_upsampling, "rec_naive_bayes", "Naive Bayes")
+knn_preds  <- predict_on_test(grid_results_with_upsampling, "rec_knn", "KNN")
+tree_preds <- predict_on_test(grid_results_with_upsampling, "rec_decision_tree", "Decision Tree")
+
+all_test_preds_with_upsampling <- bind_rows(rf_preds, xgb_preds, log_preds, nb_preds, knn_preds, tree_preds)
+
+roc_curves_test_with_upsampling <- all_test_preds_with_upsampling %>%
+  group_by(model) %>%
+  yardstick::roc_curve(truth = churn, .pred_1)
+
+auc_scores_with_upsampling <- all_test_preds_with_upsampling %>%
+  group_by(model) %>%
+  yardstick::roc_auc(truth = churn, .pred_1) %>%
+  arrange(desc(.estimate)) %>%
+  mutate(label_y = seq(0.25, 0.05, length.out = n()))
+
+roc_curves_test_with_upsampling  %>%
+  autoplot()+
+  geom_text(
+    data = auc_scores_with_upsampling,
+    aes(
+      x = 0.6,
+      y = label_y,
+      label = paste0(model, ": AUC = ", round(.estimate, 3))
+    ),
+    inherit.aes = FALSE,
+    color = "black",
+    size = 2
+  ) +
+  theme_minimal() +
+  labs(
+    title = "ROC Curves on Test Set ",
+    x = "1 - Specificity",
+    y = "Sensitivity",
+    color = "Model"
+  )+
+  theme_minimal()
+```
+
+Decision Tree opnåede den højeste test-AUC (0,907), men havde samtidig den laveste trænings-AUC (0,763). Denne uoverensstemmelse tyder på, at modellen kan have overtilpasset sig testdatasættet snarere end at være generelt stærk, og dens glatte ROC-kurve rejser desuden tvivl om kalibreringen.
+ 
+XGBoost og Random Forest fulgte tæt efter med næsten identisk test-AUC (0,904) og høje trænings-AUC-værdier (hhv. 0,847 og 0,848), hvilket indikerer stabil performance og god generalisering.
+ 
+Logistisk regression (0,882), Naive Bayes (0,881) og KNN (0,826) klarede sig dårligere og vurderes mindre konkurrencedygtige – især KNN, som lider under høj dimensionalitet og afstandsbaserede begrænsninger.
+ 
+Mellem XGBoost og **Random Forest** blev sidstnævnte valgt som endelig model, da den opnåede den højeste trænings-AUC (0,848) og en balanceret ROC-kurve. Dette tyder på stærk og stabil performance uden tegn på overfitting, og gør den til et sikkert valg for praktisk implementering.
+
+```{r}
+#| label: bedste-model-med-opbalancering (Random forest) præstationen
+#| echo: false
+#| warning: false
+#| message: false
+
+best_results_with_upsampling <- grid_results_with_upsampling |>
+  extract_workflow_set_result("rec_rand_forest") |>
+  select_best(metric = "roc_auc")
+
+final_wf_with_upsampling <- grid_results_with_upsampling |>
+  extract_workflow("rec_rand_forest") |>
+  finalize_workflow(best_results_with_upsampling)
+
+set.seed(2024)
+churn_last_fit_with_upsampling <-final_wf_with_upsampling |>
+  last_fit(dataset_split, metrics = churn_metrics)
+
+test_metrics_best_model_with_upsampling<- collect_metrics(churn_last_fit_with_upsampling) 
+
+preds_with_upsampling <- churn_last_fit_with_upsampling %>%
+  collect_predictions()
+
+conf_with_upsampling<-conf_mat(preds_with_upsampling, truth = churn, estimate = .pred_class)
+knitr::kable(
+  as.data.frame(conf_with_upsampling$table),
+  caption = "Confusion matrix for XGBoost med opbalancering (testdatasæt)"
+)
+
+```
+
+Confusion matrix’en viser, at 63 churnere identificeres korrekt, hvilket bekræfter modellens evne til at opdage virksomheder med høj churn-risiko. De 18 falske positiver vurderes som acceptable i en proaktiv indsats, mens de 11 oversete churnere er mere kritiske. Samtidig identificeres 80 loyale medlemmer korrekt, hvilket styrker den målrettede medlemspleje. 
+
+### Modeludvælgelse
+
+Sammenligningen er baseret på en fast klassifikationsgrænse på 0,5, som antages at afspejle Business Viborgs praktiske brug. ROC AUC er også medtaget som en threshold-uafhængig metrik, der viser modellernes evne til at rangordne churn-risiko. Dette giver et balanceret sammenligningsgrundlag mellem praktisk anvendelighed og teoretisk performance. Det bør dog nævnes, at XGBoost med justeret threshold kan præstere endnu bedre i en fremtidig optimering.
+
+```{r}
+#| label: topmodel-comparison-barplot
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-cap: "Sammenligning af topmodeller med og uden opbalancering på testdatasættet"
+#| fig-width: 9
+#| fig-height: 5
+
+df <- data.frame(
+  Metric = rep(c("Accuracy", "F1-score", "Sensitivity", "Specificity", "ROC AUC"), 2),
+  Score = c(0.779, 0.756, 0.797, 0.765, 0.900,   # Without upsampling
+            0.831, 0.813, 0.851, 0.816, 0.904),  # With upsampling
+  Recipe = c(rep("Uden Upsampling – XGBoost", 5), rep("Med Upsampling – Random Forest", 5))
+)
+
+ggplot(df, aes(x = Metric, y = Score, fill = Recipe)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  labs(
+    title = "Sammenligning af topmodeller på testdata",
+    y = "Score", x = "Metrik"
+  ) +
+  scale_fill_manual(values = c("lightgreen", "skyblue")) +
+  coord_cartesian(ylim = c(0.6, 1)) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title = element_text(size = 10, face = "bold", hjust = 0.5),
+    axis.text.x = element_text(size = 10, angle = 15, hjust = 1),
+    legend.text = element_text(size = 8),
+    legend.title = element_text(size = 9)
+  )
+```
+
+Grafen sammenligner XGBoost (uden upsampling) og Random Forest (med upsampling) på testdatasættet. Random Forest præsterer bedst på alle metrikker: højere accuracy (0.831 vs. 0.779), F1-score (0.813 vs. 0.756), samt både højere sensitivity og specificity. AUC er næsten ens (0.904 vs. 0.900), men Random Forest drager fordel af upsampling, der forbedrer evnen til at identificere churnere uden overfitting. Dens indbyggede regularisering bidrager til stabil performance, og derfor gennemføres threshold-tuning på netop denne model.
+
+### threshold tuning
+
+I denne fase finjusterede vi threshold for den endelige model (Random Forest med upsampling) med det formål at optimere klassifikationspræcisionen.
+
+```{r threshold tuning af den bedste model, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="threshold tuning af den bedste model", fig.align="center", fig.width=8, fig.height=5}
+
+thresholds <- seq(0.01, 0.99, by = 0.01)
+
+metrics_scores <- map_dfr(thresholds, function(thresh) {
+  preds_thresh <- preds_with_upsampling %>%
+    mutate(
+      .pred_class_custom = factor(if_else(.pred_1 >= thresh, "1", "0"), levels = c("1", "0"))
+    )
+
+  tibble(
+    threshold = thresh,
+    f_meas = f_meas(preds_thresh, truth = churn, estimate = .pred_class_custom)$.estimate,
+    sens = sens(preds_thresh, truth = churn, estimate = .pred_class_custom)$.estimate,
+    spec = spec(preds_thresh, truth = churn, estimate = .pred_class_custom)$.estimate,
+    accuracy = accuracy(preds_thresh, truth = churn, estimate = .pred_class_custom)$.estimate
+  )
+})
+
+metrics_scores_clean <- metrics_scores %>%
+  filter(!is.na(f_meas) & !is.na(sens) & !is.na(spec) & !is.na(accuracy))
+
+best_threshold <- metrics_scores_clean %>%
+  arrange(desc(f_meas)) %>%
+  head(1)
+
+metrics_long <- metrics_scores_clean %>%
+  pivot_longer(cols = c(f_meas, sens, spec, accuracy),
+               names_to = "metric",
+               values_to = "value")
+
+ggplot(metrics_long, aes(x = threshold, y = value, color = metric)) +
+  geom_line() +
+  geom_point(size = 1) +
+  geom_vline(xintercept = best_threshold$threshold, linetype = "dashed", color = "black") +
+  scale_color_manual(values = c(
+    "f_meas" = "blue",
+    "sens" = "green",
+    "spec" = "red",
+    "accuracy" = "purple"
+  )) +
+  labs(
+    x = "Threshold",
+    y = "Metrikværdi",
+    color = "Metrik"
+  ) +
+  theme_minimal()
+```
+
+Thresholden blev sat til 0,51, hvor F1-score var højest og balancen mellem sensitivity og specificity bedst. Det giver en god kombination af at fange churnere uden at klassificere for mange loyale forkert.
+ 
+Thresholdvalget kan dog justeres afhængigt af Business Viborgs strategi: lavere thresholds fanger flere churnere (højere recall), mens højere thresholds giver færre falske positiver (højere precision).
+ 
+F1-score toppede mellem 0,48 og 0,51, mens accuracy forblev stabil i dette område. 
+Denne analyse understreger, at valget af threshold ikke blot er et teknisk valg, men et strategisk – afhængigt af virksomhedens målsætninger, omkostninger ved fejlassifikation og operationelle ressourcer. Thresholden på 0,51 giver et godt udgangspunkt, men kan tilpasses efter Business Viborgs konkrete behov.
+
+```{r}
+#| label: confusion matrix med den optimal threshold
+#| echo: false
+#| warning: false
+#| message: false
+
+preds_thresh_optimal <- preds_with_upsampling %>%
+  mutate(
+    .pred_class_custom = factor(if_else(.pred_1 >= best_threshold$threshold, "1", "0"), levels = c("1", "0"))
+  )
+conf_matrix_thresh_optimal <- conf_mat(preds_thresh_optimal, truth = churn, estimate = .pred_class_custom)
+knitr::kable(
+  as.data.frame(conf_matrix_thresh_optimal$table),
+  caption = "Confusion matrix for final model med optimal threshold"
+)
+```
+
+Ved threshold 0,51 fandt modellen stadig 63 churnere, men reducerede falske positiver fra 18 til 16 og identificerede 82 loyale kunder korrekt – mod 80 ved threshold 0,5. Den lille justering forbedrede dermed balancen og mindskede unødvendige indsatser over for loyale medlemmer.
+
+# Implementering og Fortolkning
+
+Den endelige Random Forest-model fungerer som beslutningsstøtte for Business Viborg og vurderer churn-risiko baseret på historisk adfærd (fx eventdeltagelse og medlemsperiode). Da faktiske churn-datoer manglede, blev en simuleret churn-tidspunkt anvendt – modellen skal derfor ses som et proof of concept med stort praktisk potentiale.
+ 
+Modellen trænes ikke løbende, men anvender eksisterende træstruktur til hurtigt at beregne churn-sandsynligheder for nye virksomheder. Den samlede forudsigelse er et gennemsnit af “stemmer” fra flere beslutningstræer. Fortolkningsværktøjer som variable importance og PDP’er hjælper desuden med at identificere centrale churn-drivere.
+ 
+Vi har brugt modellen til at vurdere aktuelle medlemmer ved at opdatere tidsafhængige variable (fx recency og medlemstid) frem til dags dato. Det opdaterede datasæt (`current_members`) gemmes som RDS og kan bruges til løbende churn-screening.
+ 
+Selvom aktivitet efter marts 2025 mangler, behandles alle medlemmer ens. På sigt bør analysen automatiseres, så vurderingen altid bygger på nyeste data.
+
+Vi starter med at beregne og præsentere churn-risikoen for hver enkelt nuværende medlemsvirksomhed. Dernæst illustrerer vi, hvordan churn-sandsynligheden ændrer sig som funktion af udvalgte forklarende variable. Gennem disse analyser vurderer vi modellens anvendelighed ved at undersøge, om de observerede mønstre stemmer overens med forretningsmæssig logik og forventet adfærd:
+
+```{r}
+#| label: final model
+#| echo: false
+#| message: false
+#| warning: false
+#| results: 'hide'
+
+# final model---------
+
+# Modellen bliver genestimeret på alle data med de optimale tuning paramters:
+set.seed(2024)
+final_model <- fit(final_wf_with_upsampling, machine_learning_dataset)
+final_model
+## Gem den endelige model
+write_rds(final_model,"final_churn_model.rds")
+final_model<- readRDS("final_churn_model.rds")
+
+current_members<-readRDS("current_members.rds")
+risk_scores <- predict(final_model, new_data = current_members, type = "prob")
+
+current_members_with_risk <- bind_cols(current_members, risk_scores) %>%
+  arrange(desc(.pred_1))
+
+head(current_members_with_risk) #p units with high risk
+```
+
+```{r activity-recency-plot, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Sammenhæng mellem churn-sandsynlighed og events attendance recency", fig.align="center", fig.width=7, fig.height=5}
+
+current_members_with_risk <- current_members_with_risk %>%
+  mutate(events_attendance_recency = factor(
+    events_attendance_recency,
+    levels = c("0–3 months", "3–6 months", "6–12 months", "> 1 year", "No activity recorded ")
+  ))
+
+current_members_with_risk %>%
+  ggplot(aes(x = events_attendance_recency, y = .pred_1)) +
+  geom_boxplot(fill = "lightblue", alpha = 0.7) +
+  labs(
+    x = "Events attendance recency",
+    y = "Predicted churn probability"
+  ) +
+  theme_minimal()
+```
+
+Plottet viser, at jo længere tid siden seneste eventdeltagelse, desto højere er den forudsagte churn-risiko. Virksomheder, der har deltaget inden for 0–3 måneder, har markant lavere risiko end dem uden nylig eller registreret deltagelse.
+Dette understøtter, at eventdeltagelse er en stærk indikator for engagement og loyalitet – og bekræfter modellens forretningsmæssige relevans.
+
+```{r activity trend-plot, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Sammenhæng mellem churn-sandsynlighed og activity trend", fig.align="center", fig.width=7, fig.height=5}
+
+ggplot(
+  current_members_with_risk %>% filter(activity_trend >= -5 & activity_trend <= 5),
+  aes(x = activity_trend, y = .pred_1)
+) +
+  geom_point(alpha = 0.4, color = "steelblue") +
+  geom_smooth(method = "loess", se = TRUE, color = "darkred") +
+  labs(
+    x = "Activity trend (slope of engagement over years)",
+    y = "Predicted churn probability"
+  ) +
+  theme_minimal()
+```
+Plottet viser, at faldende engagement over tid (negativ aktivitetstrend) hænger sammen med højere churn-sandsynlighed, mens stabil eller stigende deltagelse reducerer risikoen. Det markante fald omkring trendværdi 0 indikerer, at selv stabilt engagement beskytter mod churn.
+
+```{r openness_to_outreach-plot, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Sammenhæng mellem churn-sandsynlighed og Åbenhed over for kontakt ", fig.align="center", fig.width=8, fig.height=5}
+
+current_members_with_risk <- current_members_with_risk %>%
+  mutate(openness_to_outreach = factor(
+    openness_to_outreach,
+    levels = c("0", "1"),
+    labels = c("Reklamebeskyttet", "Åben")
+  ))
+
+current_members_with_risk %>%
+  ggplot(aes(x = openness_to_outreach, y = .pred_1)) +
+  geom_boxplot(fill = "lightblue", alpha = 0.7) +
+  labs(
+    x = "Openness to outreach",
+    y = "Predicted churn probability"
+  ) +
+  theme_minimal()
+```
+Plottet viser, at reklamebeskyttede virksomheder har højere churn-sandsynlighed end åbne virksomheder. Det tyder på, at åbenhed over for ekstern kontakt hænger sammen med lavere churn-risiko – sandsynligvis fordi disse virksomheder er mere engagerede og lettere at nå.
+
+
+**De vigtigste churn-drivere: ** 
+
+Selvom variableffekter delvist fremgår af tidligere visualiseringer, ønskede vi en mere kvantitativ vurdering. Med vip-pakken identificeres de mest betydningsfulde variable (inkl. dummy-variable) i den trænede Random Forest-model. Dette giver Business Viborg et klart overblik over de vigtigste churn-drivere og muliggør strategisk prioritering. Nedenfor vises de mest betydningsfulde variable.
+
+```{r variables_importance, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Prædiktorers vigtighed", fig.align="center", fig.width=8, fig.height=5}
+
+variables_importance <- final_model %>%
+  extract_fit_parsnip()%>%
+  vip(num_features = 15)
+
+variables_importance
+```
+
+Grafen viser, at nylig eventdeltagelse (0–3 måneder) er den stærkeste indikator for lav churn-risiko, mens manglende deltagelse øger risikoen markant. Derudover har aktivitetsniveau, engagementtrend og medlemskabets længde stor betydning, hvilket peger på, at både intensitet og kontinuitet i deltagelsen er centrale fastholdelsesfaktorer. Strukturelle forhold som virksomhedstype og antal ansatte har mindre vægt i modellen.
+
+**Konklusion**
+
+Analysen viser, hvordan en datadrevet tilgang kan identificere medlemmer med øget churn-risiko. Med historiske adfærdsdata og en trænet Random Forest-model er der beregnet risikoscorer for alle nuværende medlemmer. Visualiseringerne bekræfter modellens validitet og tydeliggør sammenhænge mellem churn og faktorer som eventdeltagelse, aktivitetsniveau og medlemsanciennitet.
+
+Denne indsigt giver Business Viborg et solidt grundlag for at prioritere indsatser og forstå churn-mønstre. For at understøtte praktisk anvendelse er der udviklet en interaktiv **Shiny-app** (næste afsnit), hvor man kan:
+
+- identificere medlemmer med høj churn-risiko  
+- analysere risikoprofiler på tværs af segmenter  
+- visualisere churn-drivere til støtte for opsøgende arbejde
+
+
+```{r shiny-app-code}
+#| include: false
+#| warning: false
+#| eval: true
+
+# NB: SØRG FOR AT ALLE NEDENSTÅENDE PAKKER ER INSTALLERET I DIT R MILJØ.
+# HVIS DU BRUGER `renv` (som indikeret i din R konsol), KØR `renv::restore()` I R KONSOLEN FOR AT INSTALLERE PAKKER FRA DIN LOCKFIL.
+
+# --- 0. Libraries & Configuration ---
+library(shiny); library(dplyr); library(DT); library(plotly); library(leaflet); library(echarts4r); library(scales); library(ggplot2); library(tidyr); library(htmltools); library(bslib)
+
+CONFIG <- list(
+  # Define DT columns, colors, simulation params etc. here
+  dt_cols = list( 
+    list(orig = "CompanyName", final = "Virksomhed", visible = TRUE),
+    list(orig = "P_Nummer", final = "P-nummer", visible = TRUE),
+    list(orig = "RiskScore", final = "Risiko (%)", visible = TRUE, format = "percent", style_col = "RiskStyleCategory"),
+    list(orig = "kmeans_cluster_named", final = "Segment", visible = FALSE),
+    list(orig = "division_churn_group", final = "Branchegruppe", visible = TRUE),
+    list(orig = "Virksomhedstype_Opr", final = "Type", visible = TRUE),
+    list(orig = "Branchekode_Excel", final = "Branchekode (CVR)", visible = TRUE),
+    list(orig = "Ansatte", final = "Medarb.", visible = TRUE),
+    list(orig = "Medlemskab_Mdr", final = "Loyalitet (Mdr)", visible = TRUE),
+    list(orig = "time_since_last_activity_days", final = "Dage Siden Aktivitet", visible = TRUE),
+    list(orig = "time_since_last_event_days", final = "Dage Siden Event", visible = TRUE),
+    list(orig = "engagement_score_pca", final = "Engagement", visible = TRUE),
+    list(orig = "RiskScore_Numeric", final = "RiskScore_Numeric", visible = FALSE, sort_col = TRUE, sort_dir = "desc"),
+    list(orig = "RiskStyleCategory", final = "RiskStyleCategory", visible = FALSE),
+    list(orig = "churn", final = "Status", visible = FALSE)
+  ),
+  dt_risk_colors = list(
+    bg = c('Churned'='#E74C3C', 'HighRisk'='#E74C3C', 'MediumRisk'='#F1C40F', 'LowRisk'='#2ECC71', 'Unknown'='#BDC3C7'),
+    text = c('Churned'='white', 'HighRisk'='white', 'MediumRisk'='black', 'LowRisk'='white', 'Unknown'='#2C3E50')
+  ),
+  sim_costs = list(activity_day = 10, event_day = 8),
+  sim_coeffs = list(loyalty = -0.002, activity = -0.001, event = -0.0005),
+  high_risk_threshold = 0.75,
+  fallback_avg_price = 5000,
+  kpi_defs = list( 
+      list(id="kpi_total_members", label="Medl. m/ Score (Filtreret)", calc=function(df) sum(!is.na(df$RiskScore_Numeric)), fmt_args=list(accuracy=1)),
+      list(id="kpi_potential_churn_count", label="Potentiel Churn", calc=function(df) sum(df$RiskScore_Numeric >= CONFIG$high_risk_threshold, na.rm=TRUE), fmt_args=list(accuracy=1)),
+      list(id="kpi_avg_risk", label="Gns. Risiko Score (Alle)", calc=function(df) mean(df$RiskScore_Numeric, na.rm = TRUE), format_func=scales::percent, fmt_args=list(accuracy=0.1)),
+      list(id="kpi_avg_loyalty", label="Gns. Loyalitet (Alle)", calc=function(df) mean(df$Medlemskab_Mdr, na.rm = TRUE), format_func=round, fmt_args=list(digits=1), suffix=" mdr"),
+      list(id="kpi_avg_recency", label="Gns. Tid Siden Aktivitet (Alle)", calc=function(df) mean(df$time_since_last_activity_days, na.rm = TRUE), format_func=round, fmt_args=list(digits=0), suffix=" dage"),
+      list(id="kpi_avg_event_recency_active", label="Gns. Tid Siden Event (Aktive)", calc=function(df) mean(df$time_since_last_event_days[df$churn == "No"], na.rm=TRUE), format_func=round, fmt_args=list(digits=0), suffix=" dage")
+    )
+)
+
+# --- 1. Data Loading (External) ---
+
+app_rds_path <- file.path("final_app_data_for_shiny.rds") 
+
+if (file.exists(app_rds_path)) {
+  app_data <- readRDS(app_rds_path)
+  print(paste("Shiny app_data loaded. Dimensions:", paste(dim(app_data), collapse="x")))
+} else {
+  stop(paste("Pre-processed data file for Shiny app not found at:", app_rds_path,
+             ". Please ensure bilag/prepare_data.R has been run successfully to create this file."), call. = FALSE)
+}
+app_data_reactive <- reactiveVal(app_data)
+
+# --- 2. Helper Functions ---
+get_slider_range <- function(df, col, default_min = 0, default_max = 100, floor_ceil = TRUE) {
+    min_val <- default_min; max_val <- default_max
+    if(is.data.frame(df) && nrow(df) > 0 && col %in% names(df)) {
+        valid_data <- df[[col]][!is.na(df[[col]]) & is.finite(df[[col]])]
+        if(length(valid_data) > 0) {
+            min_val <- min(valid_data); max_val <- max(valid_data)
+            if (floor_ceil) { min_val <- floor(min_val); max_val <- ceiling(max_val) }
+            if (min_val >= max_val) {
+                if (length(valid_data) == 1) {
+                    if (floor_ceil) { min_val <- floor(min_val); max_val <- ceiling(min_val) } else { max_val = min_val }
+                     if (min_val == max_val) max_val = min_val + 1 
+                } else { min_val <- default_min; max_val <- default_max }
+            }
+        }
+    }
+    if (min_val == max_val) max_val <- min_val + 1
+    if (min_val >= max_val || !is.finite(min_val) || !is.finite(max_val)) { return(c(default_min, default_max)) }
+    return(c(min_val, max_val))
+}
+
+get_select_choices <- function(df, col, all_label = "Alle", none_label = "Ingen", include_all = TRUE) {
+  choices <- c()
+  if (is.data.frame(df) && nrow(df) > 0 && col %in% names(df)) {
+    valid_vals <- trimws(unique(na.omit(df[[col]][df[[col]] != "" ])));
+    if (length(valid_vals) > 0) { choices <- setNames(sort(as.character(valid_vals)), sort(as.character(valid_vals))) }
+  }
+  if (include_all) choices <- c(setNames("all", all_label), choices)
+  if (length(choices) == 0 || (include_all && length(choices)==1)) choices <- setNames("none", none_label)
+  return(choices)
+}
+render_kpi <- function(value, format_func=scales::number, na_value="N/A", suffix="", ...) {
+  val <- if(is.null(value) || is.na(value) || !is.finite(value)) na_value else format_func(value, ...)
+  paste0(val, suffix)
+}
+render_empty_leaflet <- function(msg="Ingen data") leaflet() %>% addTiles() %>% setView(9.4, 56.5, 9) %>% addPopups(9.4, 56.5, msg)
+render_empty_plot <- function(msg="Utilstrækkeligt data") plotly_empty() %>% layout(title = msg)
+
+# --- 3. UI Definition ---
+ui <- fluidPage(theme = bslib::bs_theme(version = 5), title = "Viborg Churn Analyse", uiOutput("app_ui"))
+
+# --- 4. Server Logic ---
+server <- function(input, output, session) {
+
+  # --- 4.1. Authentication & Base UI ---
+  user_role <- reactiveVal(NULL); authenticated <- reactiveVal(FALSE)
+
+  output$app_ui <- renderUI({
+    if (!authenticated()) {
+      fluidPage(
+        tags$head(tags$style(HTML("body { background-color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; } .login-box { background-color: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 90%; } .login-logo-text { font-weight: bold; font-size: 2.5em; color: #0a3642; margin-bottom: 15px; } .login-title { color: #333; margin-bottom: 20px; } .radio-label { display: block; text-align: left; margin-bottom: 10px; font-weight: bold; } .radio > label { margin-right: 15px; } .login-button { margin-top: 25px; }"))), 
+        div(class = "login-box",
+            h3("Business Viborg", class = "login-logo-text"),
+            h4("Vælg Rolle & Log Ind", class="login-title"),
+            tags$div(class = "radio-label", "Rolle:"),
+            radioButtons("role_select", label = NULL, choices = c("Ledelse", "Konsulent"), selected = character(0), inline = TRUE),
+            actionButton("login_button", "Log Ind", class = "btn-primary w-100 login-button")
+        )
+      ) 
+    } else {
+      init_data <- isolate(app_data_reactive())
+      ui_params <- list( 
+        loyalty_range = get_slider_range(init_data, "Medlemskab_Mdr", 0, 120),
+        activity_range = get_slider_range(init_data, "time_since_last_activity_days", 0, 730),
+        choices_company_type = get_select_choices(init_data, "Virksomhedstype_Opr"),
+        choices_division_group = get_select_choices(init_data, "division_churn_group"),
+        choices_cluster_named = get_select_choices(init_data, "kmeans_cluster_named")
+      )
+      dashboard_filters <- tagList( 
+          h4("Filtre"),
+          bslib::tooltip(sliderInput("filter_risk_score", "Risk Score:", 0, 1, c(0, 1), 0.01), "Vis kun medlemmer inden for et specifikt interval af forudsagt churn risiko (0-1).", placement="right"),
+          bslib::tooltip(selectInput("filter_company_type", "Type:", ui_params$choices_company_type, "all"), "Vis kun medlemmer af en bestemt virksomhedstype.", placement="right"),
+          bslib::tooltip(sliderInput("filter_loyalty", "Loyalitet (Mdr):", ui_params$loyalty_range[1], ui_params$loyalty_range[2], ui_params$loyalty_range), "Vis kun medlemmer med en bestemt medlemskabsvarighed (antal måneder).", placement="right"),
+          bslib::tooltip(sliderInput("filter_activity_recency", "Dage Siden Aktivitet:", ui_params$activity_range[1], ui_params$activity_range[2], ui_params$activity_range), "Vis kun medlemmer baseret på tid (dage) siden sidste registrerede aktivitet.", placement="right"),
+          bslib::tooltip(selectInput("filter_location", "Placering (Viborg):", c("Alle"="all", "I Viborg"="1", "Udenfor"="0"), "all"), "Vis kun medlemmer baseret på placering i/udenfor Viborg Kommune.", placement="right"),
+          actionButton("apply_filters", "Anvend", class="btn-primary w-100 mt-3")
+      )
+      dashboard_main <- tagList( 
+          h4("Overblik"),
+          {
+            kpi_elements <- lapply(seq_along(CONFIG$kpi_defs), function(i) {
+              kpi <- CONFIG$kpi_defs[[i]]
+              tooltip_text <- paste("Viser:", kpi$label) 
+              bslib::tooltip(column(3, wellPanel(strong(kpi$label), textOutput(kpi$id))), tooltip_text, placement = "bottom")
+            })
+            rows <- list(); kpis_per_row <- 4; num_kpis <- length(kpi_elements)
+            for (i in seq(1, num_kpis, by = kpis_per_row)) {
+              row_elements <- kpi_elements[i:min(i + kpis_per_row - 1, num_kpis)]
+              rows[[length(rows) + 1]] <- do.call(fluidRow, row_elements)
+            }
+            do.call(tagList, rows)
+          },
+          conditionalPanel("output.isLedelse == true", hr(), h4("Analyser (Ledelse)"),
+               fluidRow(
+                 column(12, 
+                        h5("Engagement vs. Inaktivitet"), 
+                        bslib::tooltip(plotlyOutput("engagement_risk_scatter_plot"), 
+                            paste("Scatter plot: Engagement Score (Y) vs. Dage Siden Aktivitet (X). Farve=Risiko, Størrelse=Loyalitet.",
+                                  "Engagement Scoren (Y) er en samlet score beregnet ud fra antal deltagelser (projekter, events, møder) samt hvor for nyligt firmaet har deltaget.",
+                                  "\n\n", "Bemærk X-aksen: 'Dage siden sidste aktivitet' beregnes ud fra referencedatoen 2023-12-31.",
+                                  "Et negativt tal (fx -500) betyder, at aktiviteten fandt sted 500 dage EFTER denne dato.",
+                                  "Et positivt tal betyder dage FØR referencedatoen.", sep = " ")
+                        )
+                 ) 
+               ) 
+          ),
+          conditionalPanel(
+              condition = "output.isKonsulent == true || output.isLedelse == true",
+              hr(), h4("Medlemsoversigt"), DTOutput("member_table")
+          )
+      )
+      sim_sidebar <- tagList( 
+          h5("Scope"), selectInput("sim_scope", NULL, c("Alle Firmaer"="all", "Individuelt Firma"="company"), "all"),
+          conditionalPanel("input.sim_scope == 'company'", selectizeInput("sim_company", "Vælg Firma:", NULL, options=list(placeholder="Søg..."))),
+          hr(), h5("Juster"), sliderInput("sim_loyalty", "Loyalitet (Mdr):", 0, 24, 0, 1), sliderInput("sim_activity", "Aktivitet (Dage):", 0, 1000, 0, 5), sliderInput("sim_events", "Event (Dage):", 0, 1000, 0, 5),
+          hr(), actionButton("run_simulation", "Kør", class="btn-primary w-100 mt-3"), actionButton("clear_simulation", "Nulstil", class="btn-outline-secondary w-100 mt-2")
+      )
+      sim_main <- tagList( 
+          fluidRow(column(6, wellPanel(strong("Risiko:"), textOutput("sim_current_avg_risk"), "->", textOutput("sim_simulated_avg_risk"))),
+                   column(6, wellPanel(strong("Bevarede:"), textOutput("sim_saved_members")))),
+          fluidRow(column(6, h5("Risikofordeling"), plotlyOutput("sim_risk_distribution_plot"))),
+          hr(), h5("Effektdetaljer"), DTOutput("sim_results_table")
+      )
+
+      dashboard_tab <- tabPanel("Dashboard", sidebarLayout(sidebarPanel(width=3, dashboard_filters), mainPanel(width=9, dashboard_main)))
+      medlemsoversigt_tab_standalone <- tabPanel("Medlemsoversigt", h4("Medlemsoversigt"), DTOutput("member_table"))
+      simulation_tab <- tabPanel("Simulation",
+                  sidebarLayout(
+                    sidebarPanel(width=4, 
+                                 bslib::tooltip(sim_sidebar[[1]], "Vælg om simuleringen skal køre på alle, et segment eller et firma.", placement="right"), 
+                                 sim_sidebar[[2]], sim_sidebar[[3]], sim_sidebar[[4]], 
+                                 bslib::tooltip(sim_sidebar[[5]], "Simuler effekt af øget medlemskabsperiode.", placement="right"), 
+                                 bslib::tooltip(sim_sidebar[[6]], "Simuler effekt af reduceret tid siden aktivitet.", placement="right"), 
+                                 bslib::tooltip(sim_sidebar[[7]], "Simuler effekt af reduceret tid siden event.", placement="right"), 
+                                 sim_sidebar[[8]], sim_sidebar[[9]], sim_sidebar[[10]] 
+                    ),
+                    mainPanel(width=8, sim_main)
+                  )
+      )
+
+      base_tabs <- list(dashboard_tab)
+      role_specific_tabs <- list()
+      current_role <- user_role() 
+
+      if (current_role == "Konsulent") {
+          role_specific_tabs <- list()
+      } else if (current_role == "Ledelse") {
+          role_specific_tabs <- list(simulation_tab) 
+      } else { 
+          role_specific_tabs <- list(medlemsoversigt_tab_standalone)
+      }
+      tabs <- c(base_tabs, role_specific_tabs)
+      
+      navbar_title <- tags$span(
+         tags$span("Business Viborg", style = "font-weight: bold; vertical-align: middle; margin-right: 15px; color: #75c1a5;"),
+         paste("Churn Analyse -", user_role())
+      )
+      
+      do.call(navbarPage, c(list(title = navbar_title, id="main_nav"), tabs))
+    }
+  })
+  observeEvent(input$login_button, { req(input$role_select); user_role(input$role_select); authenticated(TRUE) })
+  output$isLedelse <- reactive(user_role() == "Ledelse"); outputOptions(output, "isLedelse", suspendWhenHidden = FALSE)
+  output$isKonsulent <- reactive(user_role() == "Konsulent"); outputOptions(output, "isKonsulent", suspendWhenHidden = FALSE)
+
+  # --- 4.2. Dashboard Filtering & Data ---
+  data_filtered_others <- reactiveVal(NULL)
+  filtered_data <- eventReactive(input$apply_filters, {
+    df <- app_data_reactive(); req(df, is.data.frame(df), nrow(df) > 0)
+    df_filtered <- df |>
+      filter(between(RiskScore_Numeric, input$filter_risk_score[1], input$filter_risk_score[2]) | is.na(RiskScore_Numeric)) |>
+      filter(input$filter_company_type == "all" | Virksomhedstype_Opr == input$filter_company_type) |>
+      filter(between(Medlemskab_Mdr, input$filter_loyalty[1], input$filter_loyalty[2]) | is.na(Medlemskab_Mdr)) |>
+      filter(between(time_since_last_activity_days, input$filter_activity_recency[1], input$filter_activity_recency[2]) | is.na(time_since_last_activity_days)) |>
+      filter(input$filter_location == "all" | as.character(PEnhed_i_Viborg) == input$filter_location)
+    data_filtered_others(df_filtered)
+    df_filtered
+  }, ignoreNULL = FALSE)
+
+  # --- 4.3. Dashboard KPIs ---
+  lapply(CONFIG$kpi_defs, function(kpi) {
+    output[[kpi$id]] <- renderText({ 
+       df_source <- if(isTRUE(kpi$use_filtered_others)) data_filtered_others() else filtered_data()
+       req(df_source); val <- kpi$calc(df_source)
+       do.call(render_kpi, c(list(value=val, format_func=kpi$format_func %||% scales::number, suffix = kpi$suffix %||% ""), kpi$fmt_args %||% list()))
+    })
+  })
+
+  # --- 4.4. Dashboard Main Table ---
+  output$member_table <- renderDT({
+    df <- filtered_data(); req(df, is.data.frame(df), nrow(df) > 0)
+    cols_orig <- sapply(CONFIG$dt_cols, `[[`, "orig")
+    data_prep <- df |> select(any_of(cols_orig))
+    cols_final <- sapply(CONFIG$dt_cols, `[[`, "final")
+    current_names <- names(data_prep)
+    names(data_prep) <- cols_final[match(current_names, cols_orig)]
+    
+    if (!"RiskScore_Numeric" %in% names(data_prep)) data_prep$RiskScore_Numeric <- NA_real_
+    if (!"Status" %in% names(data_prep)) data_prep$Status <- factor(NA, levels=c("No", "Yes"))
+    else if (!is.factor(data_prep$Status)) data_prep$Status <- factor(data_prep$Status, levels=c("No", "Yes"))
+
+    data_prep <- data_prep %>% mutate(RiskStyleCategory = factor(case_when(
+        isTRUE(Status == "Yes") ~ "Churned", 
+        !is.na(RiskScore_Numeric) & RiskScore_Numeric > 0.75 ~ "HighRisk",
+        !is.na(RiskScore_Numeric) & RiskScore_Numeric > 0.40 ~ "MediumRisk",
+        !is.na(RiskScore_Numeric) & RiskScore_Numeric <= 0.40 ~ "LowRisk",
+        TRUE ~ "Unknown"
+      ), levels = c("Churned", "HighRisk", "MediumRisk", "LowRisk", "Unknown")))
+
+    visible_col_order <- sapply(Filter(function(x) isTRUE(x$visible), CONFIG$dt_cols), `[[`, "final")
+    visible_col_order <- intersect(visible_col_order, names(data_prep))
+    
+    all_dt_cols <- c(visible_col_order, "RiskScore_Numeric", "RiskStyleCategory") 
+    all_dt_cols <- intersect(all_dt_cols, names(data_prep))
+    data_for_dt <- data_prep %>% select(all_of(all_dt_cols))
+
+    cols_to_hide <- c("RiskScore_Numeric", "RiskStyleCategory") 
+    hidden_idx <- match(cols_to_hide, names(data_for_dt)); hidden_idx <- hidden_idx[!is.na(hidden_idx)] - 1 
+
+    sort_conf <- Filter(function(x) isTRUE(x$sort_col), CONFIG$dt_cols)[[1]]
+    sort_idx <- if(!is.null(sort_conf)) which(names(data_for_dt) == sort_conf$final) - 1 else NULL
+    dt_opts <- list(dom='Bflrtip', buttons=c('copy','print'), pageLength=15, autoWidth=TRUE,
+                   order = if(!is.null(sort_idx)) list(list(sort_idx, sort_conf$sort_dir %||% 'asc')) else list(),
+                   columnDefs = list(list(className='dt-center', targets='_all'), list(visible=FALSE, targets=hidden_idx)))
+    dt <- datatable(data_for_dt, rownames=FALSE, extensions=c('Buttons','Responsive'), options=dt_opts, class="display compact")
+
+    for(c_conf in CONFIG$dt_cols) {
+      if(c_conf$final %in% names(data_prep)) {
+        idx <- which(names(data_prep) == c_conf$final)
+        if(!is.null(c_conf$format)) { 
+          f_args <- c(list(columns = idx), c_conf$args %||% list()) 
+           dt <- switch(c_conf$format,
+             "percent" = do.call(formatPercentage, c(list(table = dt, digits = 0), f_args)), 
+             "number" = do.call(formatRound, c(list(table = dt, digits = 0), f_args)),      
+             dt 
+           )
+        }
+        if(!is.null(c_conf$style_col) && c_conf$style_col == "RiskStyleCategory" && c_conf$style_col %in% names(data_prep)) { 
+          style_col_name_in_dt <- "RiskStyleCategory" 
+          column_to_style_final_name <- c_conf$final 
+          if (style_col_name_in_dt %in% names(data_for_dt) && column_to_style_final_name %in% names(data_for_dt)) {
+            dt <- dt |> formatStyle(
+              columns = column_to_style_final_name, 
+              valueColumns = style_col_name_in_dt,   
+              backgroundColor = styleEqual(levels = names(CONFIG$dt_risk_colors$bg), values = unname(CONFIG$dt_risk_colors$bg), default = CONFIG$dt_risk_colors$bg[['Unknown']] %||% '#BDC3C7'),
+              color = styleEqual(levels = names(CONFIG$dt_risk_colors$text), values = unname(CONFIG$dt_risk_colors$text), default = CONFIG$dt_risk_colors$text[['Unknown']] %||% '#2C3E50'),
+              fontWeight = 'bold'
+            )
+          }
+        }
+      }
+    }
+    dt
+  }, server = FALSE)
+
+  # --- 4.5. Dashboard Plots & Map ---
+  prep_plot_data <- function(data, req_cols, min_rows = 1) { 
+    if (!user_role() %in% c("Ledelse", "Konsulent")) return(NULL)
+    req(data, is.data.frame(data), nrow(data) >= min_rows, all(req_cols %in% names(data)))
+    return(data)
+  }
+  output$engagement_risk_scatter_plot <- renderPlotly({
+    plot_data <- prep_plot_data(filtered_data(), c("time_since_last_activity_days", "engagement_score_pca", "RiskScore", "Medlemskab_Mdr", "CompanyName", "P_Nummer"), 5)
+    req(plot_data)
+    plot_data <- plot_data |> filter(if_all(c(time_since_last_activity_days, engagement_score_pca, RiskScore, Medlemskab_Mdr, CompanyName), Negate(is.na)))
+    req(nrow(plot_data) >= 5)
+
+    p <- ggplot(plot_data, aes(x=time_since_last_activity_days, y=engagement_score_pca, color=RiskScore, size=Medlemskab_Mdr,
+               text=paste("Virksomhed:", CompanyName, "<br>P-Nummer:", P_Nummer, "<br>Risk:", percent(RiskScore, 0.1), "<br>Engagement:", round(engagement_score_pca, 2),
+                          "<br>Dage Siden Akt.:", round(time_since_last_activity_days), "<br>Loyalitet (Mdr):", round(Medlemskab_Mdr)))) + 
+         geom_point(alpha=0.5) + 
+         scale_color_gradientn(colors=c("#28a745", "#ffc107", "#dc3545"), name="Risk") + 
+         scale_size(name="Loyalty") + 
+         theme_minimal() +
+         labs(x="Dage siden sidste aktivitet", y="Engagement Score (PCA)") + 
+         theme(plot.background = element_rect(fill="transparent", color=NA), panel.background = element_rect(fill="transparent", color=NA), axis.text = element_text(color="grey85"),
+             axis.title = element_text(color="grey85"), legend.text = element_text(color="grey85"), legend.title = element_text(color="grey85"))
+    ggplotly(p, tooltip="text") |> layout(title=NULL)
+  })
+  output$map_output <- renderLeaflet({
+    map_data <- prep_plot_data(filtered_data(), c("lat", "lon", "CompanyName", "RiskScore", "P_Nummer", "RiskScore_Numeric"), 0)
+    req(map_data)
+    map_data_valid <- map_data |> filter(is.finite(lat) & is.finite(lon))
+    if(nrow(map_data_valid) == 0) return(render_empty_leaflet("Ingen gyldige koordinater fundet."))
+    finite_risk <- map_data_valid$RiskScore_Numeric[!is.na(map_data_valid$RiskScore_Numeric) & is.finite(map_data_valid$RiskScore_Numeric)]
+    pal_domain <- if (length(finite_risk) > 0) range(finite_risk) else c(0, 1)
+    pal <- colorNumeric(c("#2ECC71", "#F1C40F", "#E74C3C"), domain=pal_domain, na.color="#BDC3C7")
+    breaks <- pmax(0, pmin(1, seq(floor(pal_domain[1]*10)/10, ceiling(pal_domain[2]*10)/10, length.out=5)))
+    leaflet(map_data_valid) |> addTiles(group="OSM") |> addProviderTiles(providers$CartoDB.Positron, group="CartoDB") |>
+      addCircleMarkers(~lon, ~lat, radius=5, color=~pal(RiskScore_Numeric), stroke=FALSE, fillOpacity=0.7, group="Medlemmer",
+                       popup=~paste0("<b>",htmlEscape(CompanyName),"</b><br>Risk: ", if_else(is.na(RiskScore),"N/A",percent(RiskScore,0.1)))) |>
+      addLegend(colors=pal(breaks), labels=percent(breaks,1), title="Risk", position="bottomright", na.label="N/A") |>
+      addLayersControl(baseGroups=c("OSM","CartoDB"), overlayGroups="Medlemmer", options=layersControlOptions(collapsed=FALSE)) |>
+      setView(mean(map_data_valid$lon), mean(map_data_valid$lat), zoom=if(nrow(map_data_valid)>1) 10 else 12)
+  })
+
+  # --- 4.6. Simulation Logic ---
+  sim_data <- reactiveVal(NULL)
+  observe({ 
+    req(app_data_reactive(), input$sim_scope)
+    if (input$sim_scope == 'company') {
+        req("CompanyName" %in% names(app_data_reactive())) 
+        choices_co <- get_select_choices(app_data_reactive(), "CompanyName", include_all=FALSE, none_label="Søg...")
+        if (length(choices_co) > 0 && !(length(choices_co) == 1 && names(choices_co) == "none")) {
+          updateSelectizeInput(session, "sim_company", choices = choices_co, server = FALSE)
+        } else {
+          updateSelectizeInput(session, "sim_company", choices = setNames("none", "Ingen firmaer fundet"), selected = "none", server = FALSE)
+        }
+    }
+  })
+  observeEvent(input$run_simulation, { 
+    base_data <- app_data_reactive(); req(base_data)
+    selected <- switch(input$sim_scope,
+      "company" = { req(input$sim_company); base_data |> filter(CompanyName == input$sim_company) },
+      "all" = base_data )
+    req(selected, nrow(selected) > 0); sim_coeffs <- CONFIG$sim_coeffs
+    simulated <- selected |> mutate(
+        RiskScore_Original = RiskScore,
+        adj = (if(input$sim_loyalty>0) sim_coeffs$loyalty * input$sim_loyalty else 0) +
+              (if(input$sim_activity>0) sim_coeffs$activity * input$sim_activity else 0) +
+              (if(input$sim_events>0) sim_coeffs$event * input$sim_events else 0),
+        RiskScore_Simulated = if_else(is.na(RiskScore_Original), NA_real_, pmax(0, pmin(1, RiskScore_Original + adj))),
+        RiskDifference = RiskScore_Original - RiskScore_Simulated ) |> 
+      select(CompanyName, P_Nummer, RiskScore_Original, RiskScore_Simulated, RiskDifference)
+    sim_data(simulated); showNotification("Simulation kørt.", type="message")
+  })
+  observeEvent(input$clear_simulation, { 
+    sim_data(NULL); updateSliderInput(session, "sim_loyalty", value=0); updateSliderInput(session, "sim_activity", value=0); updateSliderInput(session, "sim_events", value=0)
+  })
+  sim_metrics <- reactive({ 
+    req(sim_data(), app_data_reactive()); main_data <- app_data_reactive(); req(main_data) 
+    res <- sim_data(); num_aff <- nrow(res)
+    saved_ct <- sum(res$RiskScore_Original >= CONFIG$high_risk_threshold & res$RiskScore_Simulated < CONFIG$high_risk_threshold, na.rm=TRUE)
+    list(avg_orig=mean(res$RiskScore_Original, na.rm=T), avg_sim=mean(res$RiskScore_Simulated, na.rm=T), saved_ct=saved_ct, total_scope=num_aff)
+  })
+  output$sim_current_avg_risk <- renderText(render_kpi(sim_metrics()$avg_orig, percent, 0.1))
+  output$sim_simulated_avg_risk <- renderText(render_kpi(sim_metrics()$avg_sim, percent, 0.1))
+  output$sim_saved_members <- renderText(paste0(render_kpi(sim_metrics()$saved_ct, accuracy=1), " (", render_kpi(sim_metrics()$saved_ct/sim_metrics()$total_scope, percent, 0.1), ")"))
+  output$sim_risk_distribution_plot <- renderPlotly({ 
+    req(sim_data()); plot_data <- sim_data() |> select(starts_with("RiskScore")) |> filter(if_all(everything(), is.finite)) |> pivot_longer(everything(), names_to="Type", values_to="Risk")
+    req(nrow(plot_data)>0); p <- ggplot(plot_data, aes(x=Risk, fill=Type)) + geom_density(alpha=0.6) + scale_fill_manual(values=c("RiskScore_Original"="#E74C3C", "RiskScore_Simulated"="#2ECC71"), labels=c("Nuv.", "Sim.")) + scale_x_continuous(labels=percent, limits=c(0,1)) + theme_minimal() + labs(x=NULL,y=NULL)
+    ggplotly(p, tooltip="fill") |> layout(title=NULL, legend=list(orientation="h", y=-0.2))
+  })
+  output$sim_results_table <- renderDT({ 
+     req(sim_data()); results <- sim_data() |> filter(!is.na(RiskDifference) & RiskDifference != 0) |> arrange(desc(RiskDifference))
+     req(nrow(results)>0); num_diff <- results$RiskDifference
+     display <- results |> mutate(across(starts_with("RiskScore") | ends_with("Difference"), ~percent(., 0.1))) |> select(CompanyName, P_Nummer, Nuv=RiskScore_Original, Sim=RiskScore_Simulated, Reduktion=RiskDifference)
+     datatable(display, rownames=F, options=list(pageLength=10, dom='Bfrtip', buttons=c('copy','csv'))) |>
+       formatStyle(columns="Reduktion", background=styleColorBar(num_diff,'#2ECC71',angle=-90), backgroundSize='98% 88%', bg='no-repeat', bgPos='center')
+  }, server = FALSE)
+
+} # End Server
+
+# --- 5. Run App ---
+shinyApp(ui = ui, server = server) 
+```
+
+# Shiny Applikation: Fra Model til Operationel Værdi
+
+[Her er URL'en til APPen](https://4cvdpb-daniel-gol.shinyapps.io/2eksamen/?fbclid=IwZXh0bgNhZW0CMTEAYnJpZBEwOHFwUGlBVVNIUnhoSE1yTAEengggpjmzcZtS0NbOmfeCSM0U3NlQiGWsVIk3f-fYpkgP48HdDH0UJ0j0GnQ_aem_EFsyxYSEEa8xxkvLNdMbhg) 
+
+Dette projekt har udviklet en interaktiv Shiny-applikation til Business Viborg med formålet om at skabe operationel indsigt i medlemschurn. Hvor traditionelle rapporter ofte er statiske, fungerer dashboardet som en levende platform til datadrevet dialog og handling.
+ 
+## Teknologi og Struktur
+ 
+Applikationen er bygget i R Shiny, som understøtter reaktiv programmering. Dette sikrer, at kun relevante elementer opdateres ved brugerinteraktion, hvilket optimerer performance. Den tekniske arkitektur er centreret omkring `reactive()` og `eventReactive()` funktioner, som effektivt bearbejder og visualiserer data.
+ 
+## Brugerroller og Adgang
+ 
+Brugergrænsefladen tilpasses afhængigt af brugerens rolle (Ledelse eller Konsulent). Ledelsen har adgang til hele funktionaliteten, inkl. simulationsmodul og KPI-overblik, mens konsulenter fokuserer på medlemsopfølgning gennem filtrerede tabeller og risikovisualisering.
+ 
+## Design og Funktionalitet
+ 
+Designet bygger på principperne om kontrast, gentagelse, justering og nærhed. Et centralt `CONFIG`-objekt styrer farvekoder, KPI-definitioner og visningsparametre. Brugervenligheden er styrket med `bslib::tooltip`, responsivt layout og rollebaseret navigation.
+ 
+## Effekt og Perspektiv 
+Shiny-dashboardet udgør en operationel bro mellem analyse og anvendelse. Det understøtter proaktiv medlemspleje og segmentering samt giver mulighed for strategisk hypotesetestning. Applikationen leverer øjeblikkelig adgang til indsigter og kan fungere som fundament for fremtidig data-informeret beslutningstagning.
+
+# Strategiske og Operationelle Anbefalinger
+
+Projektet har skabt et solidt fundament for en datadrevet medlemsstrategi hos Business Viborg. På trods af databegrænsninger viser analyserne og den udviklede Shiny-app potentialet for en mere målrettet og proaktiv tilgang. For at realisere dette anbefales følgende:
+
+- **1. Etabler præcise churn-datoer**
+
+Den vigtigste næste indsats er at registrere faktiske churn-datoer systematisk i CRM. Dette vil muliggøre mere præcise analyser og identificering af reelle churn-drivere.
+
+- **2. Genbesøg analysemodellen**
+
+Med bedre data bør hele analyseprocessen gentages – fra feature engineering til modelvalg. Modeller og variable kan derved vurderes i en mere valid kontekst.
+
+- **3. Operationalisér nuværende indsigter**
+
+Shiny-dashboardet giver allerede i dag mulighed for at identificere risikosegmenter og målrette indsatsen. Pilotinitiativer kan testes på baggrund af de nuværende risikomønstre.
+
+- **4. Suppler med kvalitative input**
+
+Struktureret konsulentfeedback og churn-interviews kan give vigtig kontekst og hjælpe med at tolke modellens output. Samtidig bør medarbejdere klædes på til at arbejde aktivt med data.
+
+- **5. Udvikl et Early Warning System**
+
+Med tiden bør der etableres et system, der løbende opdaterer churn-risiko, sender alarmer og måler effekten af fastholdelsestiltag.
+
+Disse tiltag vil gøre Business Viborg i stand til at integrere dataindsigt direkte i medlemsarbejdet – og styrke både relationer og fastholdelse.
+
+# Konklusion
+
+Dette projekt markerer et vigtigt skridt i Business Viborgs rejse mod en mere datadrevet og proaktiv tilgang til medlemsfastholdelse. Gennem en struktureret proces – fra datahåndtering og analyse til udvikling af en prædiktionsmodel og et interaktivt Shiny-dashboard – er der lagt et solidt fundament.
+
+Den største udfordring har været fraværet af præcise churn-datoer, hvilket har begrænset modellens nøjagtighed. Den simulerede churn-dato var en nødvendig løsning, men understreger behovet for høj datakvalitet fremadrettet.  
+
+Trods denne begrænsning har projektet leveret betydelig værdi:
+
+- **Indsigt og overblik:** En ny samlet forståelse af medlemsdata og adfærdsmønstre.
+- **Et brugbart værktøj:** Et operationelt dashboard til segmentering og risikovurdering.
+- **En klar køreplan:** Konkrete anbefalinger til næste skridt – herunder datakvalitet, analysefornyelse og organisatorisk forankring.
+
+Projektet har ikke skabt en fejlfri model, men et stærkt analytisk kompas. Med fokus på datadisciplin og løbende læring kan Business Viborg bygge videre og omsætte indsigt til handling. Potentialet for intelligent, værdiskabende medlemspleje er tydeligt – og vejen frem er nu belyst.
+
+
+# Kildeliste
+ 
+- James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). *An Introduction to Statistical Learning: With Applications in R* (2nd ed.). Springer. https://www.statlearning.com/
+ 
+- Shearer, C. (2000). *The CRISP-DM model: The new blueprint for data mining*. Journal of Data Warehousing, 5(4), 13–22.
+ 
+- Datatilsynet. (2023). *Guide til GDPR i praksis* [Online guide]. Hentet fra https://www.datatilsynet.dk/
+ 
+- Databeskyttelsesforordningen (GDPR), Europa-Parlamentets og Rådets forordning (EU) 2016/679 af 27. april 2016.
+ 
+- CRAP-modellen. (u.å.). Intern model til vurdering af datakvalitet: Consistency, Reliability, Accuracy, Precision. Anvendes bredt i dataanalyse og informationsdesign. Ikke-officiel kilde, anvendt som tjekramme i projektet.
+ 
+- OpenAI. (2025). *Assistance til kodeoptimering og dokumentation via AI-model ChatGPT*. Tilgået via https://chat.openai.com/
